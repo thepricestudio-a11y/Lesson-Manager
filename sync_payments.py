@@ -15,51 +15,78 @@ supabase: Client = create_client(
 # ==========================================
 # STEP 1: SYNC CUSTOMERS (The Top Level)
 # ==========================================
+AUTO_INSERT_NEW_CUSTOMERS = False  # Set to True only if you want GC to create brand-new customers
+
 customers = gc_client.customers.all()
-sb_customers_response = supabase.table("customers").select("id, email, gocardless_id").execute()
+sb_customers_response = supabase.table("customers").select(
+    "id, email, gocardless_id, given_name, family_name"
+).execute()
 sb_customers = sb_customers_response.data
 
-email_to_sb_id = {c['email'].lower(): c['id'] for c in sb_customers if c.get('email')}
-gc_id_to_sb_id = {c['gocardless_id']: c['id'] for c in sb_customers if c.get('gocardless_id')}
+gc_id_to_sb_id = {
+    c['gocardless_id'].strip(): c['id']
+    for c in sb_customers if c.get('gocardless_id')
+}
+email_to_sb_id = {
+    c['email'].strip().lower(): c['id']
+    for c in sb_customers if c.get('email')
+}
 
-# Change this to a dictionary to enforce unique Supabase IDs
-customers_to_update = {} 
+# Fallback lookup: full name -> sb_id (only for unlinked customers with unique names)
+name_counts = {}
+name_to_sb_id = {}
+for c in sb_customers:
+    if not c.get('gocardless_id') and c.get('given_name') and c.get('family_name'):
+        full_name = f"{c['given_name'].strip().lower()} {c['family_name'].strip().lower()}"
+        name_counts[full_name] = name_counts.get(full_name, 0) + 1
+        name_to_sb_id[full_name] = c['id']
+
+# Remove any ambiguous duplicate names from the fallback map
+unique_name_to_sb_id = {k: v for k, v in name_to_sb_id.items() if name_counts[k] == 1}
+
+customers_to_update = {}
 customers_to_insert = []
+unmatched_gc_customers = []
 
-# Emails of departing customers to explicitly ignore (from our earlier fix)
 ignored_emails = ["claireuphill@me.com"]
 
 for c in customers:
-    gc_email = c.email.lower() if c.email else ""
-    
+    gc_email = c.email.strip().lower() if c.email else ""
+    gc_full_name = f"{(c.given_name or '').strip().lower()} {(c.family_name or '').strip().lower()}".strip()
+
     if gc_email in ignored_emails:
         continue
-    
+
     if c.id in gc_id_to_sb_id:
         sb_id = gc_id_to_sb_id[c.id]
     elif gc_email in email_to_sb_id:
         sb_id = email_to_sb_id[gc_email]
+    elif gc_full_name in unique_name_to_sb_id:
+        sb_id = unique_name_to_sb_id[gc_full_name]
+        print(f"Matched by name: {c.given_name} {c.family_name} (GC ID: {c.id})")
     else:
-        sb_id = None 
+        sb_id = None
 
-    record = {
-        "gocardless_id": c.id,
-        "email": c.email,
-        "given_name": c.given_name,
-        "family_name": c.family_name,
-        "company_name": c.company_name,
-        "phone_number": c.phone_number
-    }
-    
     if sb_id:
-        record["id"] = sb_id
-        # By using the sb_id as the dictionary key, any duplicate emails 
-        # will simply overwrite the previous entry instead of stacking up
-        customers_to_update[sb_id] = record 
+        # Only update gocardless_id and non-empty fields so we don't wipe manual edits
+        record = {"id": sb_id, "gocardless_id": c.id}
+        if c.phone_number:
+            record["phone_number"] = c.phone_number
+        if c.company_name:
+            record["company_name"] = c.company_name
+        customers_to_update[sb_id] = record
+    elif AUTO_INSERT_NEW_CUSTOMERS:
+        customers_to_insert.append({
+            "gocardless_id": c.id,
+            "email": c.email.strip() if c.email else None,
+            "given_name": c.given_name,
+            "family_name": c.family_name,
+            "company_name": c.company_name,
+            "phone_number": c.phone_number
+        })
     else:
-        customers_to_insert.append(record)
+        unmatched_gc_customers.append(f"{c.given_name} {c.family_name} ({c.email}) - {c.id}")
 
-# Convert the dictionary values back into a list for Supabase
 update_list = list(customers_to_update.values())
 
 if update_list:
@@ -69,6 +96,11 @@ if update_list:
 if customers_to_insert:
     supabase.table("customers").insert(customers_to_insert).execute()
     print(f"Successfully inserted {len(customers_to_insert)} new customers.")
+
+if unmatched_gc_customers:
+    print(f"WARNING: {len(unmatched_gc_customers)} GoCardless customers not matched (not inserted):")
+    for u in unmatched_gc_customers:
+        print(f"  - {u}")
 # ==========================================
 # STEP 2: SYNC MANDATES (Children of Customers)
 # ==========================================
