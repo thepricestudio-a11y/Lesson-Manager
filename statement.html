@@ -51,29 +51,75 @@
         const urlParams = new URLSearchParams(window.location.search);
         const CUSTOMER_ID = urlParams.get('customerId');
 
+        const VALID_PAYMENT_STATUSES = ['pending_submission', 'submitted', 'confirmed', 'paid_out'];
+
         async function loadStatement() {
             if (!CUSTOMER_ID) { document.getElementById('customerInfo').innerHTML = "Error: No Customer Selected."; return; }
 
             try {
-                const { data: customer, error: custErr } = await window.supabaseClient.from('customers').select('*').eq('id', CUSTOMER_ID).single();
+                const { data: customer, error: custErr } = await window.supabaseClient
+                    .from('customers')
+                    .select('*')
+                    .eq('id', CUSTOMER_ID)
+                    .single();
                 if (custErr) throw custErr;
 
-                const { data: lessons, error: lesErr } = await window.supabaseClient.from('lessons').select('created_at, lesson_fee, pupils!inner(pupil_name, customer)').eq('pupils.customer', CUSTOMER_ID);
+                const { data: lessons, error: lesErr } = await window.supabaseClient
+                    .from('lessons')
+                    .select('created_at, lesson_fee, pupils!inner(pupil_name, customer)')
+                    .eq('pupils.customer', CUSTOMER_ID);
                 if (lesErr) throw lesErr;
 
-                const { data: payments, error: payErr } = await window.supabaseClient.from('payments').select('created_at, charge_date, amount, status, mandates!inner(customer)').eq('mandates.customer', CUSTOMER_ID);
+                const { data: payments, error: payErr } = await window.supabaseClient
+                    .from('payments')
+                    .select('created_at, charge_date, amount, amount_refunded, status, mandates!inner(customer)')
+                    .eq('mandates.customer', CUSTOMER_ID)
+                    .in('status', VALID_PAYMENT_STATUSES);
                 if (payErr) throw payErr;
 
                 let transactions = [];
                 let runningBalance = parseFloat(customer.starting_balance || 0);
 
-                if (runningBalance !== 0) { transactions.push({ date: new Date(2000, 0, 1), desc: 'Opening Balance', charge: runningBalance > 0 ? runningBalance : 0, payment: runningBalance < 0 ? Math.abs(runningBalance) : 0, isStarting: true }); runningBalance = 0; }
-                lessons.forEach(l => { transactions.push({ date: new Date(l.created_at), desc: `Lesson (${l.pupils.pupil_name})`, charge: parseFloat(l.lesson_fee || 0), payment: 0 }); });
-                payments.forEach(p => { let payDate = new Date(p.charge_date || p.created_at); transactions.push({ date: payDate, desc: `Payment Received`, charge: 0, payment: parseFloat(p.amount || 0) }); });
+                if (runningBalance !== 0) {
+                    transactions.push({
+                        date: new Date(2000, 0, 1),
+                        desc: 'Opening Balance',
+                        charge: runningBalance > 0 ? runningBalance : 0,
+                        payment: runningBalance < 0 ? Math.abs(runningBalance) : 0,
+                        isStarting: true
+                    });
+                    runningBalance = 0;
+                }
+
+                lessons.forEach(l => {
+                    transactions.push({
+                        date: new Date(l.created_at),
+                        desc: `Lesson (${l.pupils.pupil_name})`,
+                        charge: parseFloat(l.lesson_fee || 0),
+                        payment: 0
+                    });
+                });
+
+                payments.forEach(p => {
+                    const payDate = new Date(p.charge_date || p.created_at);
+                    const netPayment = parseFloat(p.amount || 0) - parseFloat(p.amount_refunded || 0);
+                    const isPending = p.status === 'pending_submission' || p.status === 'submitted';
+                    let desc = isPending ? 'Payment (Pending)' : 'Payment Received';
+                    if (parseFloat(p.amount_refunded || 0) > 0) {
+                        desc += ' (Net of Refund)';
+                    }
+                    transactions.push({
+                        date: payDate,
+                        desc: desc,
+                        charge: 0,
+                        payment: netPayment
+                    });
+                });
 
                 transactions.sort((a, b) => a.date - b.date);
 
-                document.getElementById('customerInfo').innerHTML = `<h2>${customer.given_name} ${customer.family_name}</h2><span style="color: #666;">Date Generated: ${new Date().toLocaleDateString()}</span>`;
+                const fullName = [customer.given_name, customer.family_name].filter(Boolean).join(' ');
+                document.getElementById('customerInfo').innerHTML = `<h2>${fullName}</h2><span style="color: #666;">Date Generated: ${new Date().toLocaleDateString()}</span>`;
                 let tbody = '';
                 
                 if (transactions.length === 0) {
