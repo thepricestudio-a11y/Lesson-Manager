@@ -26,8 +26,16 @@
         th { background-color: #fafafa; font-weight: bold; color: var(--tuxedo-black); border-bottom: 2px solid var(--tuxedo-black); }
         .amount-col { text-align: right; }
         .balance-col { text-align: right; font-weight: bold; }
+        .missed-badge { display: inline-block; background-color: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; font-size: 0.75em; font-weight: 700; padding: 2px 7px; border-radius: 4px; margin-left: 8px; text-transform: uppercase; letter-spacing: 0.5px; vertical-align: middle; }
         .summary-box { float: right; border: 2px solid var(--tuxedo-black); padding: 15px 25px; border-radius: 8px; text-align: right; font-size: 18px; background: #fafafa; }
-        @media print { body { background: white; padding: 0; } .statement-card { box-shadow: none; border: none; padding: 0; } .no-print { display: none !important; } th { background-color: transparent; } .summary-box { background: transparent; } }
+        @media print {
+            body { background: white; padding: 0; }
+            .statement-card { box-shadow: none; border: none; padding: 0; }
+            .no-print { display: none !important; }
+            th { background-color: transparent; }
+            .summary-box { background: transparent; }
+            .missed-badge { background-color: transparent; border: 1px solid #b71c1c; color: #b71c1c; }
+        }
     </style>
 </head>
 <body>
@@ -66,7 +74,7 @@
 
                 const { data: lessons, error: lesErr } = await window.supabaseClient
                     .from('lessons')
-                    .select('created_at, lesson_fee, pupils!inner(pupil_name, customer)')
+                    .select('created_at, lesson_fee, attendance, attendance_rules(description), pupils!inner(pupil_name, customer)')
                     .eq('pupils.customer', CUSTOMER_ID);
                 if (lesErr) throw lesErr;
 
@@ -92,9 +100,22 @@
                 }
 
                 lessons.forEach(l => {
+                    const attDesc = l.attendance_rules?.description || '';
+                    const isMissed = l.attendance === 3 || attDesc.toLowerCase() === 'missed';
+                    const isPresent = !attDesc || attDesc.toLowerCase().includes('present');
+
+                    let desc;
+                    if (isMissed) {
+                        desc = `Missed Lesson (${l.pupils.pupil_name}) <span class="missed-badge">Missed</span>`;
+                    } else if (!isPresent) {
+                        desc = `${attDesc} (${l.pupils.pupil_name})`;
+                    } else {
+                        desc = `Lesson (${l.pupils.pupil_name})`;
+                    }
+
                     transactions.push({
                         date: new Date(l.created_at),
-                        desc: `Lesson (${l.pupils.pupil_name})`,
+                        desc: desc,
                         charge: parseFloat(l.lesson_fee || 0),
                         payment: 0
                     });
