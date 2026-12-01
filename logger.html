@@ -326,23 +326,23 @@
                 const utcLessonTime = new Date(localDateTimeVal).toISOString();
 
                 // Construct the payload dynamically based on attendance
-                let newLesson = { 
-                    pupil_id: pupilId, 
-                    attendance: attId,
-                    payg: isPayg,
-                    created_at: utcLessonTime
-                };
+let newLesson = { 
+    pupil_id: pupilId, 
+    attendance: attId,
+    location_id: document.getElementById('locationSelect').value,
+    duration: document.getElementById('duration').value,
+    payg: isPayg,
+    created_at: utcLessonTime
+};
 
-                if (isPresent) {
-                    newLesson.location_id = document.getElementById('locationSelect').value;
-                    newLesson.duration = document.getElementById('duration').value;
-                    newLesson.comments = document.getElementById('comments').value;
-                    newLesson.feedback = document.getElementById('feedback').value;
-                    newLesson.file_upload = fileUrl;
-                } else {
-                    newLesson.cancellation_date = document.getElementById('cancellationDate').value;
-                    newLesson.cancellation_details = document.getElementById('cancellationDetails').value;
-                }
+if (isPresent) {
+    newLesson.comments = document.getElementById('comments').value;
+    newLesson.feedback = document.getElementById('feedback').value;
+    newLesson.file_upload = fileUrl;
+} else {
+    newLesson.cancellation_date = document.getElementById('cancellationDate').value;
+    newLesson.cancellation_details = document.getElementById('cancellationDetails').value;
+}
 
                 const { data: insertedData, error: dbError } = await window.supabaseClient.from('lessons').insert([newLesson]).select();
                 if (dbError) throw dbError;
