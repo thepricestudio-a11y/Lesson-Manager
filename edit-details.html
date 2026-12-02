@@ -194,4 +194,68 @@
                 const custUpdate = {
                     given_name: document.getElementById('given_name').value.trim(),
                     family_name: document.getElementById('family_name').value.trim(),
-                    email:
+                    email: document.getElementById('email').value.trim(),
+                    phone_number: document.getElementById('phone_number').value.trim(),
+                    gocardless_id: document.getElementById('gocardless_id').value.trim() || null
+                };
+
+                const { error: custErr } = await window.supabaseClient.from('customers').update(custUpdate).eq('id', customerId);
+                if (custErr) throw custErr;
+
+                // 2. Update Pupil Records
+                const pupilBlocks = document.querySelectorAll('.pupil-block');
+                
+                // We run these updates concurrently using Promise.all
+                const pupilPromises = Array.from(pupilBlocks).map(block => {
+                    const pId = block.getAttribute('data-pupil-id');
+                    const locVal = block.querySelector('.p-loc').value;
+                    const durVal = block.querySelector('.p-dur').value;
+                    const planLessonsVal = block.querySelector('.p-plan-lessons').value;
+                    
+                    const pUpdate = {
+                        pupil_name: block.querySelector('.p-name').value.trim(),
+                        email: block.querySelector('.p-email').value.trim(),
+                        default_location_id: locVal ? parseInt(locVal) : null,
+                        default_duration: durVal ? parseInt(durVal) : null,
+                        plan_lessons: planLessonsVal !== '' ? parseInt(planLessonsVal, 10) : null
+                    };
+                    
+                    return window.supabaseClient.from('pupils').update(pUpdate).eq('pupil_id', pId);
+                });
+
+                const pupilResults = await Promise.all(pupilPromises);
+                
+                // Check if any pupil update failed
+                for(let res of pupilResults) {
+                    if (res.error) throw res.error;
+                }
+
+                // 3. Success state
+                statusMsg.innerHTML = `<span class="success">✅ Details successfully updated!</span>`;
+                
+                // Refresh local customer cache so dropdown name updates if they changed it
+                const custIndex = customersData.findIndex(c => c.id === customerId);
+                if(custIndex !== -1) {
+                    customersData[custIndex] = { ...customersData[custIndex], ...custUpdate };
+                    const opt = document.getElementById('customerSelect').querySelector(`option[value="${customerId}"]`);
+                    if(opt) {
+                         opt.textContent = `${custUpdate.family_name}, ${custUpdate.given_name} (${custUpdate.email})`;
+                    }
+                }
+
+            } catch (err) {
+                console.error("Save error:", err);
+                statusMsg.innerHTML = `<span class="error">❌ Error: ${err.message}</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Changes';
+                // remove success message after 4 seconds
+                setTimeout(() => { if(statusMsg.innerHTML.includes('✅')) statusMsg.innerHTML = ''; }, 4000);
+            }
+        });
+
+        // Initialize script on page load
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>
