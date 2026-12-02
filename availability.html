@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Availability</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/bouncer.js"></script>
+
+    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --text: #2c362c; --border: #ccc; }
+        body { font-family: 'Nunito', sans-serif; padding: 20px; max-width: 650px; margin: 0 auto; background: var(--bg); color: var(--text); }
+        .header-container { text-align: center; margin-bottom: 25px; }
+        .emojis { font-size: 2rem; letter-spacing: 10px; margin-bottom: 5px; }
+        h1 { font-family: 'Merriweather', serif; color: var(--tuxedo-black); margin-top: 0; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .back-btn, .secret-btn { background: none; border: none; color: var(--nature-green); font-weight: bold; font-size: 15px; cursor: pointer; padding: 0; font-family: 'Nunito', sans-serif; }
+        .back-btn:hover, .secret-btn:hover { text-decoration: underline; }
+        .card { background: var(--tuxedo-white); padding: 28px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); border-top: 6px solid var(--tuxedo-black); margin-bottom: 20px; }
+        .section-title { font-family: 'Merriweather', serif; font-size: 18px; margin-top: 0; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid var(--nature-green); }
+        .form-group { margin-bottom: 15px; }
+        label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--tuxedo-black); }
+        input[type="text"], input[type="password"], input[type="date"], input[type="datetime-local"] {
+            width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px;
+            font-family: 'Nunito', sans-serif; font-size: 16px; box-sizing: border-box; background-color: white;
+        }
+        input:focus { outline: none; border-color: var(--nature-green); box-shadow: 0 0 5px rgba(74, 124, 89, 0.3); }
+        .checkbox-row { display: flex; align-items: center; gap: 10px; margin-bottom: 15px; background: #fafafa; padding: 12px; border-radius: 6px; border: 1px solid var(--border); }
+        .checkbox-row input { width: auto; transform: scale(1.2); cursor: pointer; }
+        .checkbox-row label { margin: 0; cursor: pointer; }
+        .date-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        .btn-row { display: flex; gap: 10px; }
+        .submit-btn { background: var(--tuxedo-black); color: var(--tuxedo-white); border: none; padding: 14px; flex: 1; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; font-family: 'Nunito', sans-serif; transition: 0.3s; }
+        .submit-btn:hover { background: var(--nature-green); }
+        .submit-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+        .cancel-btn { background: #e0e0e0; color: var(--tuxedo-black); border: none; padding: 14px 20px; border-radius: 8px; cursor: pointer; font-size: 16px; font-weight: bold; font-family: 'Nunito', sans-serif; }
+        .cancel-btn:hover { background: #ccc; }
+        #statusMessage { margin-top: 15px; text-align: center; font-weight: bold; }
+        .success { color: var(--nature-green); }
+        .error { color: #d9534f; }
+
+        /* Event List */
+        .event-item { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 0; border-bottom: 1px solid #eee; }
+        .event-item:last-child { border-bottom: none; }
+        .event-title { font-weight: 700; font-size: 16px; color: var(--tuxedo-black); }
+        .event-dates { font-size: 14px; color: #555; margin-top: 2px; }
+        .badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: #eef5ef; color: var(--nature-green); margin-left: 6px; vertical-align: middle; }
+        .event-actions { display: flex; gap: 8px; flex-shrink: 0; }
+        .icon-btn { background: #f5f5f5; border: 1px solid #ddd; border-radius: 6px; padding: 6px 10px; cursor: pointer; font-size: 13px; font-weight: 700; font-family: 'Nunito', sans-serif; }
+        .icon-btn:hover { background: #e8e8e8; }
+        .delete-btn { color: #d9534f; border-color: #f5c6cb; background: #fdecea; }
+        .delete-btn:hover { background: #f8d7da; }
+        .empty-state { text-align: center; color: #777; padding: 15px 0; }
+        @media (max-width: 500px) { .date-grid { grid-template-columns: 1fr; } .event-item { flex-direction: column; align-items: flex-start; } }
+    </style>
+</head>
+<body>
+    <div class="top-bar">
+        <button onclick="window.location.href='menu.html'" class="back-btn">← Back to Menu</button>
+        <button onclick="promptForSecret(true)" class="secret-btn">🔑 Calendar Key</button>
+    </div>
+
+    <div class="header-container">
+        <div class="emojis">🗓️ 🌿</div>
+        <h1>Not Teaching Periods</h1>
+    </div>
+
+    <!-- Add / Edit Form Card -->
+    <div class="card">
+        <div class="section-title" id="formTitle">Add Unavailable Period</div>
+        <form id="availabilityForm">
+            <input type="hidden" id="editingGoogleId">
+
+            <div class="form-group">
+                <label>Title *</label>
+                <input type="text" id="title" placeholder="e.g. Half Term, Easter Holiday, Concert" required>
+            </div>
+
+            <div class="checkbox-row">
+                <input type="checkbox" id="isAllDay" checked onchange="toggleDateInputs()">
+                <label for="isAllDay">All-day event / Holiday (date range)</label>
+            </div>
+
+            <!-- All-day inputs (inclusive dates) -->
+            <div id="allDayInputs" class="date-grid">
+                <div class="form-group">
+                    <label>Start Date *</label>
+                    <input type="date" id="startDate">
+                </div>
+                <div class="form-group">
+                    <label>End Date (inclusive) *</label>
+                    <input type="date" id="endDate">
+                </div>
+            </div>
+
+            <!-- Timed inputs -->
+            <div id="timedInputs" class="date-grid" style="display: none;">
+                <div class="form-group">
+                    <label>Start Date & Time *</label>
+                    <input type="datetime-local" id="startDateTime">
+                </div>
+                <div class="form-group">
+                    <label>End Date & Time *</label>
+                    <input type="datetime-local" id="endDateTime">
+                </div>
+            </div>
+
+            <div class="btn-row">
+                <button type="submit" class="submit-btn" id="submitBtn">Add to Calendar</button>
+                <button type="button" class="cancel-btn" id="cancelEditBtn" style="display: none;" onclick="resetForm()">Cancel</button>
+            </div>
+            <div id="statusMessage"></div>
+        </form>
+    </div>
+
+    <!-- Upcoming Periods List -->
+    <div class="card">
+        <div class="section-title">Upcoming "Not Teaching" Periods</div>
+        <div id="eventsList"><div class="empty-state">Loading calendar...</div></div>
+    </div>
+
+    <script>
+        const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzSNUr91FK0AWISxBVgHRjxBv_KAd87wJqhUw83CZFAxJ8LeniddSEcIbSaQK_kwLkgQQ/exec';
+        const SECRET_STORAGE_KEY = 'studio_calendar_api_secret';
+        let currentEvents = [];
+
+        function getApiSecret() {
+            let secret = localStorage.getItem(SECRET_STORAGE_KEY);
+            if (!secret) {
+                secret = promptForSecret(false);
+            }
+            return secret;
+        }
+
+        function promptForSecret(force) {
+            const existing = localStorage.getItem(SECRET_STORAGE_KEY) || '';
+            const msg = force
+                ? 'Update your Calendar API_SECRET (stored only in this browser):'
+                : 'Enter your Calendar API_SECRET (stored only in this browser):';
+            const entered = window.prompt(msg, existing);
+            if (entered && entered.trim()) {
+                localStorage.setItem(SECRET_STORAGE_KEY, entered.trim());
+                return entered.trim();
+            }
+            return null;
+        }
+
+        function toggleDateInputs() {
+            const isAllDay = document.getElementById('isAllDay').checked;
+            document.getElementById('allDayInputs').style.display = isAllDay ? 'grid' : 'none';
+            document.getElementById('timedInputs').style.display = isAllDay ? 'none' : 'grid';
+        }
+
+        async function loadEvents() {
+            const listEl = document.getElementById('eventsList');
+            try {
+                const startOfToday = new Date();
+                startOfToday.setHours(0, 0, 0, 0);
+
+                const { data, error } = await window.supabaseClient
+                    .from('unavailable_periods')
+                    .select('*')
+                    .gte('end_at', startOfToday.toISOString())
+                    .order('start_at', { ascending: true });
+
+                if (error) throw error;
+                currentEvents = data || [];
+                renderEvents();
+            } catch (err) {
+                console.error('Error loading events:', err);
+                listEl.innerHTML = `<div class="empty-state error">Failed to load unavailable periods.</div>`;
+            }
+        }
+
+        function formatEventRange(ev) {
+            const start = new Date(ev.start_at);
+            const end = new Date(ev.end_at);
+
+            if (ev.is_all_day) {
+                // Google Calendar all-day end dates are exclusive, so subtract 1 day for display
+                const inclusiveEnd = new Date(end.getTime() - 86400000);
+                const opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+                const startStr = start.toLocaleDateString('en-GB', opts);
+                const endStr = inclusiveEnd.toLocaleDateString('en-GB', opts);
+                return startStr === endStr ? startStr : `${startStr} – ${endStr}`;
+            } else {
+                const dateOpts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
+                const timeOpts = { hour: '2-digit', minute: '2-digit' };
+                const sameDay = start.toDateString() === end.toDateString();
+                if (sameDay) {
+                    return `${start.toLocaleDateString('en-GB', dateOpts)}, ${start.toLocaleTimeString('en-GB', timeOpts)} – ${end.toLocaleTimeString('en-GB', timeOpts)}`;
+                }
+                return `${start.toLocaleDateString('en-GB', dateOpts)} ${start.toLocaleTimeString('en-GB', timeOpts)} – ${end.toLocaleDateString('en-GB', dateOpts)} ${end.toLocaleTimeString('en-GB', timeOpts)}`;
+            }
+        }
+
+        function renderEvents() {
+            const listEl = document.getElementById('eventsList');
+            if (currentEvents.length === 0) {
+                listEl.innerHTML = `<div class="empty-state">No upcoming unavailable periods scheduled.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = currentEvents.map(ev => `
+                <div class="event-item">
+                    <div>
+                        <div class="event-title">
+                            ${escapeHtml(ev.title)}
+                            ${ev.is_all_day ? '<span class="badge">All Day</span>' : ''}
+                        </div>
+                        <div class="event-dates">${formatEventRange(ev)}</div>
+                    </div>
+                    <div class="event-actions">
+                        <button class="icon-btn" onclick="startEdit('${ev.google_event_id}')">Edit</button>
+                        <button class="icon-btn delete-btn" onclick="deleteEvent('${ev.google_event_id}', '${escapeHtml(ev.title).replace(/'/g, "\\'")}')">Delete</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function escapeHtml(str) {
+            return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[m]));
+        }
+
+        function toLocalDateString(date) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function toLocalDateTimeString(date) {
+            const pad = n => String(n).padStart(2, '0');
+            return `${toLocalDateString(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+        }
+
+        function startEdit(googleEventId) {
+            const ev = currentEvents.find(e => e.google_event_id === googleEventId);
+            if (!ev) return;
+
+            document.getElementById('editingGoogleId').value = ev.google_event_id;
+            document.getElementById('title').value = ev.title;
+            document.getElementById('isAllDay').checked = ev.is_all_day;
+            toggleDateInputs();
+
+            const start = new Date(ev.start_at);
+            const end = new Date(ev.end_at);
+
+            if (ev.is_all_day) {
+                const inclusiveEnd = new Date(end.getTime() - 86400000);
+                document.getElementById('startDate').value = toLocalDateString(start);
+                document.getElementById('endDate').value = toLocalDateString(inclusiveEnd);
+            } else {
+                document.getElementById('startDateTime').value = toLocalDateTimeString(start);
+                document.getElementById('endDateTime').value = toLocalDateTimeString(end);
+            }
+
+            document.getElementById('formTitle').textContent = 'Edit Unavailable Period';
+            document.getElementById('submitBtn').textContent = 'Update Calendar';
+            document.getElementById('cancelEditBtn').style.display = 'inline-block';
+            document.getElementById('statusMessage').innerHTML = '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function resetForm() {
+            document.getElementById('availabilityForm').reset();
+            document.getElementById('editingGoogleId').value = '';
+            document.getElementById('isAllDay').checked = true;
+            toggleDateInputs();
+            document.getElementById('formTitle').textContent = 'Add Unavailable Period';
+            document.getElementById('submitBtn').textContent = 'Add to Calendar';
+            document.getElementById('cancelEditBtn').style.display = 'none';
+        }
+
+        async function callCalendarBridge(payload) {
+            const secret = getApiSecret();
+            if (!secret) throw new Error('Calendar API_SECRET is required.');
+
+            const response = await fetch(APPS_SCRIPT_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                body: JSON.stringify({ ...payload, secret })
+            });
+
+            const result = await response.json();
+            if (result.error) throw new Error(result.error);
+            return result;
+        }
+
+        document.getElementById('availabilityForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.innerHTML = '';
+
+            const editingId = document.getElementById('editingGoogleId').value;
+            const title = document.getElementById('title').value.trim();
+            const isAllDay = document.getElementById('isAllDay').checked;
+
+            let startIso, endIso;
+
+            if (isAllDay) {
+                const startVal = document.getElementById('startDate').value;
+                const endVal = document.getElementById('endDate').value;
+                if (!startVal || !endVal) {
+                    statusMsg.innerHTML = `<span class="error">Please select both a start and end date.</span>`;
+                    return;
+                }
+                const startDate = new Date(`${startVal}T00:00:00`);
+                // Add 1 day because Google Calendar all-day end dates are exclusive
+                const endDate = new Date(`${endVal}T00:00:00`);
+                endDate.setDate(endDate.getDate() + 1);
+
+                if (endDate <= startDate) {
+                    statusMsg.innerHTML = `<span class="error">End date must be on or after the start date.</span>`;
+                    return;
+                }
+                startIso = startDate.toISOString();
+                endIso = endDate.toISOString();
+            } else {
+                const startVal = document.getElementById('startDateTime').value;
+                const endVal = document.getElementById('endDateTime').value;
+                if (!startVal || !endVal) {
+                    statusMsg.innerHTML = `<span class="error">Please select both a start and end date/time.</span>`;
+                    return;
+                }
+                const startDate = new Date(startVal);
+                const endDate = new Date(endVal);
+                if (endDate <= startDate) {
+                    statusMsg.innerHTML = `<span class="error">End time must be after start time.</span>`;
+                    return;
+                }
+                startIso = startDate.toISOString();
+                endIso = endDate.toISOString();
+            }
+
+            btn.disabled = true;
+            btn.textContent = editingId ? 'Updating...' : 'Adding...';
+
+            try {
+                await callCalendarBridge({
+                    action: editingId ? 'update' : 'create',
+                    google_event_id: editingId || undefined,
+                    title,
+                    start_at: startIso,
+                    end_at: endIso,
+                    is_all_day: isAllDay
+                });
+
+                statusMsg.innerHTML = `<span class="success">✅ ${editingId ? 'Updated' : 'Added'} on Google Calendar & synced!</span>`;
+                resetForm();
+                await loadEvents();
+            } catch (err) {
+                console.error('Save error:', err);
+                statusMsg.innerHTML = `<span class="error">❌ ${err.message}</span>`;
+            } finally {
+                btn.disabled = false;
+                btn.textContent = document.getElementById('editingGoogleId').value ? 'Update Calendar' : 'Add to Calendar';
+            }
+        });
+
+        async function deleteEvent(googleEventId, title) {
+            if (!confirm(`Delete "${title}" from the Not Teaching calendar?`)) return;
+            const statusMsg = document.getElementById('statusMessage');
+            statusMsg.innerHTML = 'Deleting...';
+
+            try {
+                await callCalendarBridge({
+                    action: 'delete',
+                    google_event_id: googleEventId
+                });
+                statusMsg.innerHTML = `<span class="success">✅ Deleted "${escapeHtml(title)}".</span>`;
+                if (document.getElementById('editingGoogleId').value === googleEventId) {
+                    resetForm();
+                }
+                await loadEvents();
+            } catch (err) {
+                console.error('Delete error:', err);
+                statusMsg.innerHTML = `<span class="error">❌ ${err.message}</span>`;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadEvents);
+    </script>
+</body>
+</html>
