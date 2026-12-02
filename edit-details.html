@@ -22,7 +22,7 @@
         .form-card { background: var(--tuxedo-white); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); border-top: 6px solid var(--tuxedo-black); margin-bottom: 20px; }
         .form-group { margin-bottom: 15px; }
         label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--tuxedo-black); }
-        input[type="text"], input[type="email"], input[type="tel"], input[type="number"], select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Nunito', sans-serif; font-size: 16px; box-sizing: border-box; background-color: white; }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="time"], select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Nunito', sans-serif; font-size: 16px; box-sizing: border-box; background-color: white; }
         input:focus, select:focus { outline: none; border-color: var(--nature-green); box-shadow: 0 0 5px rgba(74, 124, 89, 0.3); }
         .section-title { font-family: 'Merriweather', serif; font-size: 18px; margin-top: 0; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid var(--nature-green); }
         .student-block { background: #fafafa; border: 1px solid var(--border); padding: 20px; border-radius: 8px; margin-bottom: 15px; }
@@ -79,6 +79,16 @@
         let locationsList = [];
         let customersData = []; // Store full customer objects
         let currentPupils = [];
+
+        const DAYS_OF_WEEK = [
+            { val: 1, label: 'Monday' },
+            { val: 2, label: 'Tuesday' },
+            { val: 3, label: 'Wednesday' },
+            { val: 4, label: 'Thursday' },
+            { val: 5, label: 'Friday' },
+            { val: 6, label: 'Saturday' },
+            { val: 0, label: 'Sunday' }
+        ];
 
         async function initPage() {
             try {
@@ -155,7 +165,15 @@
                     locOptionsHtml += `<option value="${l.id}" ${selected}>${l.location_name}</option>`;
                 });
 
+                // Generate Day of Week Dropdown HTML
+                let dayOptionsHtml = '<option value="">-- Not Set --</option>';
+                DAYS_OF_WEEK.forEach(d => {
+                    const selected = (pupil.lesson_day !== null && pupil.lesson_day !== undefined && Number(pupil.lesson_day) === d.val) ? 'selected' : '';
+                    dayOptionsHtml += `<option value="${d.val}" ${selected}>${d.label}</option>`;
+                });
+
                 const planLessonsVal = pupil.plan_lessons ?? '';
+                const lessonTimeVal = pupil.lesson_time ? pupil.lesson_time.slice(0, 5) : '';
 
                 const block = document.createElement('div');
                 block.className = 'form-card';
@@ -167,6 +185,10 @@
                         <div class="pupil-grid">
                             <div class="form-group"><label>Default Location</label><select class="p-loc">${locOptionsHtml}</select></div>
                             <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="p-dur" value="${pupil.default_duration || 30}"></div>
+                        </div>
+                        <div class="pupil-grid">
+                            <div class="form-group"><label>Normal Lesson Day</label><select class="p-day">${dayOptionsHtml}</select></div>
+                            <div class="form-group"><label>Normal Lesson Time</label><input type="time" class="p-time" value="${lessonTimeVal}"></div>
                         </div>
                         <div class="form-group"><label>Lessons in payment plan</label><input type="number" class="p-plan-lessons" min="0" value="${planLessonsVal}"></div>
                     </div>
@@ -205,11 +227,12 @@
                 // 2. Update Pupil Records
                 const pupilBlocks = document.querySelectorAll('.pupil-block');
                 
-                // We run these updates concurrently using Promise.all
                 const pupilPromises = Array.from(pupilBlocks).map(block => {
                     const pId = block.getAttribute('data-pupil-id');
                     const locVal = block.querySelector('.p-loc').value;
                     const durVal = block.querySelector('.p-dur').value;
+                    const dayVal = block.querySelector('.p-day').value;
+                    const timeVal = block.querySelector('.p-time').value;
                     const planLessonsVal = block.querySelector('.p-plan-lessons').value;
                     
                     const pUpdate = {
@@ -217,6 +240,8 @@
                         email: block.querySelector('.p-email').value.trim(),
                         default_location_id: locVal ? parseInt(locVal) : null,
                         default_duration: durVal ? parseInt(durVal) : null,
+                        lesson_day: dayVal !== '' ? parseInt(dayVal, 10) : null,
+                        lesson_time: timeVal || null,
                         plan_lessons: planLessonsVal !== '' ? parseInt(planLessonsVal, 10) : null
                     };
                     
@@ -225,7 +250,6 @@
 
                 const pupilResults = await Promise.all(pupilPromises);
                 
-                // Check if any pupil update failed
                 for(let res of pupilResults) {
                     if (res.error) throw res.error;
                 }
@@ -249,12 +273,10 @@
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Save Changes';
-                // remove success message after 4 seconds
                 setTimeout(() => { if(statusMsg.innerHTML.includes('✅')) statusMsg.innerHTML = ''; }, 4000);
             }
         });
 
-        // Initialize script on page load
         document.addEventListener('DOMContentLoaded', initPage);
     </script>
 </body>
