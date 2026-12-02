@@ -22,13 +22,14 @@
         .form-card { background: var(--tuxedo-white); padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); border-top: 6px solid var(--tuxedo-black); }
         .form-group { margin-bottom: 15px; }
         label { display: block; font-weight: bold; margin-bottom: 5px; color: var(--tuxedo-black); }
-        input[type="text"], input[type="email"], input[type="tel"], input[type="number"], select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Nunito', sans-serif; font-size: 16px; box-sizing: border-box; background-color: white; }
+        input[type="text"], input[type="email"], input[type="tel"], input[type="number"], input[type="time"], select { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 6px; font-family: 'Nunito', sans-serif; font-size: 16px; box-sizing: border-box; background-color: white; }
         input:focus, select:focus { outline: none; border-color: var(--nature-green); box-shadow: 0 0 5px rgba(74, 124, 89, 0.3); }
         .section-title { font-family: 'Merriweather', serif; font-size: 18px; margin-top: 25px; margin-bottom: 15px; padding-bottom: 5px; border-bottom: 2px solid var(--nature-green); }
         .toggle-container { display: flex; gap: 20px; margin-bottom: 20px; background: #fafafa; padding: 15px; border-radius: 8px; border: 1px solid var(--border); }
         .toggle-container label { margin-bottom: 0; cursor: pointer; font-weight: normal; color: var(--text); display: flex; align-items: center; gap: 8px; }
         .toggle-container input[type="radio"] { width: auto; transform: scale(1.2); }
         .student-block { background: #fafafa; border: 1px solid var(--border); padding: 20px; border-radius: 8px; margin-bottom: 15px; position: relative; }
+        .pupil-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
         .remove-btn { position: absolute; top: 15px; right: 15px; background: #d9534f; color: white; border: none; border-radius: 4px; cursor: pointer; padding: 5px 10px; font-size: 12px; font-weight: bold; }
         .remove-btn:hover { background: #c9302c; }
         .add-sibling-btn { background: none; border: 2px dashed var(--nature-green); color: var(--nature-green); padding: 12px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; margin-bottom: 20px; font-family: 'Nunito', sans-serif; transition: 0.3s; font-size: 16px; }
@@ -73,13 +74,31 @@
                 <div class="student-block">
                     <div class="form-group"><label>Student Name *</label><input type="text" class="pupil-name" required></div>
                     <div class="form-group"><label>Student Email (Leave blank to use Parent's Email)</label><input type="email" class="pupil-email"></div>
-                    <div class="form-group">
-                        <label>Default Location</label>
-                        <select class="location-select">
-                            <option value="">-- Loading Locations... --</option>
-                        </select>
+                    <div class="pupil-grid">
+                        <div class="form-group">
+                            <label>Default Location</label>
+                            <select class="location-select">
+                                <option value="">-- Loading Locations... --</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="default-duration" value="30"></div>
                     </div>
-                    <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="default-duration" value="30"></div>
+                    <div class="pupil-grid">
+                        <div class="form-group">
+                            <label>Normal Lesson Day</label>
+                            <select class="lesson-day">
+                                <option value="">-- Not Set --</option>
+                                <option value="1">Monday</option>
+                                <option value="2">Tuesday</option>
+                                <option value="3">Wednesday</option>
+                                <option value="4">Thursday</option>
+                                <option value="5">Friday</option>
+                                <option value="6">Saturday</option>
+                                <option value="0">Sunday</option>
+                            </select>
+                        </div>
+                        <div class="form-group"><label>Normal Lesson Time</label><input type="time" class="lesson-time"></div>
+                    </div>
                     <div class="form-group"><label>Lessons in payment plan</label><input type="number" class="plan-lessons" min="0"></div>
                 </div>
             </div>
@@ -93,6 +112,17 @@
     <script>
         let locationsList = [];
         let customersList = [];
+
+        const DAY_OPTIONS_HTML = `
+            <option value="">-- Not Set --</option>
+            <option value="1">Monday</option>
+            <option value="2">Tuesday</option>
+            <option value="3">Wednesday</option>
+            <option value="4">Thursday</option>
+            <option value="5">Friday</option>
+            <option value="6">Saturday</option>
+            <option value="0">Sunday</option>
+        `;
 
         async function fetchInitialData() {
             try {
@@ -141,21 +171,29 @@
             document.getElementById('newCustomerSection').style.display = isExisting ? 'none' : 'block';
         }
 
+        function getStudentBlockHTML(removable = false) {
+            return `
+                ${removable ? '<button type="button" class="remove-btn" onclick="this.parentElement.remove()">X Remove</button>' : ''}
+                <div class="form-group"><label>Student Name *</label><input type="text" class="pupil-name" required></div>
+                <div class="form-group"><label>Student Email (Leave blank to use Parent's Email)</label><input type="email" class="pupil-email"></div>
+                <div class="pupil-grid">
+                    <div class="form-group"><label>Default Location</label><select class="location-select"></select></div>
+                    <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="default-duration" value="30"></div>
+                </div>
+                <div class="pupil-grid">
+                    <div class="form-group"><label>Normal Lesson Day</label><select class="lesson-day">${DAY_OPTIONS_HTML}</select></div>
+                    <div class="form-group"><label>Normal Lesson Time</label><input type="time" class="lesson-time"></div>
+                </div>
+                <div class="form-group"><label>Lessons in payment plan</label><input type="number" class="plan-lessons" min="0"></div>
+            `;
+        }
+
         function addStudentBlock() {
             const container = document.getElementById('studentsContainer');
             const block = document.createElement('div');
             block.className = 'student-block';
-            block.innerHTML = `
-                <button type="button" class="remove-btn" onclick="this.parentElement.remove()">X Remove</button>
-                <div class="form-group"><label>Student Name *</label><input type="text" class="pupil-name" required></div>
-                <div class="form-group"><label>Student Email (Leave blank to use Parent's Email)</label><input type="email" class="pupil-email"></div>
-                <div class="form-group"><label>Default Location</label><select class="location-select"></select></div>
-                <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="default-duration" value="30"></div>
-                <div class="form-group"><label>Lessons in payment plan</label><input type="number" class="plan-lessons" min="0"></div>
-            `;
+            block.innerHTML = getStudentBlockHTML(true);
             container.appendChild(block);
-            
-            // Populate the dropdown in this newly created block
             populateLocationsDropdown(block.querySelector('.location-select'));
         }
 
@@ -210,6 +248,8 @@
                     const pEmail = block.querySelector('.pupil-email').value.trim() || parentEmail;
                     const locId = block.querySelector('.location-select').value;
                     const duration = block.querySelector('.default-duration').value;
+                    const lessonDayVal = block.querySelector('.lesson-day').value;
+                    const lessonTimeVal = block.querySelector('.lesson-time').value;
                     const planLessonsVal = block.querySelector('.plan-lessons').value;
 
                     if (name) {
@@ -219,6 +259,8 @@
                             customer: customerId,
                             default_location_id: locId ? parseInt(locId) : null,
                             default_duration: duration ? parseInt(duration) : 30,
+                            lesson_day: lessonDayVal !== '' ? parseInt(lessonDayVal, 10) : null,
+                            lesson_time: lessonTimeVal || null,
                             plan_lessons: planLessonsVal !== '' ? parseInt(planLessonsVal, 10) : null
                         });
                     }
@@ -232,17 +274,8 @@
                 // 3. Cleanup & Reset
                 statusMsg.innerHTML = `<span class="success">✅ Successfully added to the database!</span>`;
                 this.reset();
-                document.getElementById('studentsContainer').innerHTML = `
-                    <div class="student-block">
-                        <div class="form-group"><label>Student Name *</label><input type="text" class="pupil-name" required></div>
-                        <div class="form-group"><label>Student Email (Leave blank to use Parent's Email)</label><input type="email" class="pupil-email"></div>
-                        <div class="form-group"><label>Default Location</label><select class="location-select"></select></div>
-                        <div class="form-group"><label>Default Duration (mins)</label><input type="number" class="default-duration" value="30"></div>
-                        <div class="form-group"><label>Lessons in payment plan</label><input type="number" class="plan-lessons" min="0"></div>
-                    </div>
-                `;
+                document.getElementById('studentsContainer').innerHTML = `<div class="student-block">${getStudentBlockHTML(false)}</div>`;
                 
-                // Re-fetch data so the new customer appears in the "Existing Customer" dropdown next time
                 await fetchInitialData(); 
                 toggleCustomerMode(); 
 
@@ -255,7 +288,6 @@
             }
         });
 
-        // Initialize script on page load
         document.addEventListener('DOMContentLoaded', fetchInitialData);
     </script>
 </body>
