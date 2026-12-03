@@ -283,6 +283,26 @@
             handlePupilChange();
         }
 
+        function setDefaultLessonDateTime(pupil) {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+
+            if (pupil && pupil.lesson_time) {
+                const parts = String(pupil.lesson_time).split(':');
+                const hh = pad(parseInt(parts[0] || '0', 10));
+                const mm = pad(parseInt(parts[1] || '0', 10));
+                document.getElementById('lessonDateTime').value = `${todayStr}T${hh}:${mm}`;
+                return;
+            }
+
+            // Fallback: today's date with time rounded down to previous quarter hour
+            const rounded = new Date(now);
+            rounded.setMinutes(Math.floor(rounded.getMinutes() / 15) * 15, 0, 0);
+            document.getElementById('lessonDateTime').value =
+                `${todayStr}T${pad(rounded.getHours())}:${pad(rounded.getMinutes())}`;
+        }
+
         async function initApp() {
             console.log("initApp triggered...");
             try {
@@ -656,14 +676,8 @@
                 historyCard.style.display = 'block';
                 formCard.style.display = 'block'; 
                 
-                // --- Set Default Lesson Date/Time to Previous Quarter Hour ---
-                const now = new Date();
-                const minutes = now.getMinutes();
-                now.setMinutes(Math.floor(minutes / 15) * 15, 0, 0);
-                
-                const offset = now.getTimezoneOffset();
-                const localDate = new Date(now.getTime() - (offset * 60000));
-                document.getElementById('lessonDateTime').value = localDate.toISOString().slice(0, 16);
+                // --- Set Default Lesson Date/Time to Today + Pupil's Normal Lesson Time ---
+                setDefaultLessonDateTime(selectedPupil);
                 
                 // Reset other inputs
                 document.getElementById('comments').value = ''; 
