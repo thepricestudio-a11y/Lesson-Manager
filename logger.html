@@ -443,19 +443,19 @@
             return cachedGeminiApiKey;
         }
 
-        function buildFallbackNote(pupil, nextSlot, blockedOverNextMonth) {
+        function buildFallbackNote(pupil, nextSlot, affectingUnavailability) {
             const pupilName = pupil.pupil_name || 'your';
             const nextSlotText = nextSlot
                 ? `${nextSlot.start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at ${nextSlot.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
                 : 'to be confirmed';
 
-            if (blockedOverNextMonth.length > 0) {
-                const blockedList = blockedOverNextMonth
+            if (affectingUnavailability.length > 0) {
+                const blockedList = affectingUnavailability
                     .map(b => `${b.title} (${b.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`)
                     .join(', ');
-                return `Upcoming schedule note: please note there is no teaching during ${blockedList}. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
+                return `Upcoming schedule note: please note there is no teaching during ${blockedList} affecting ${pupilName}'s lesson slot. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
             }
-            return `There are no unavailable periods over the next month. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
+            return `There are no unavailable periods affecting ${pupilName}'s lesson slot over the next month. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
         }
 
         async function generateNextLessonNote(pupilOverride = null) {
@@ -477,33 +477,37 @@
             const oneMonthAhead = new Date(now.getTime() + 30 * 86400000);
             const { academicEnd } = getAcademicYearBounds(now);
 
-            // Search from tomorrow onwards so today's lesson isn't listed as the next one
             const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
             const upcomingSlots = getPupilSlotOccurrences(pupil, tomorrowStart, academicEnd, true);
             const nextSlot = upcomingSlots.length > 0 ? upcomingSlots[0] : null;
 
-            const blockedOverNextMonth = unavailablePeriods
+            const monthWindowEnd = oneMonthAhead < academicEnd ? oneMonthAhead : academicEnd;
+            const pupilMonthSlots = getPupilSlotOccurrences(pupil, tomorrowStart, monthWindowEnd, false);
+
+            const affectingUnavailability = unavailablePeriods
                 .map(p => ({
                     title: p.title || 'Not teaching',
                     start: new Date(p.start_at),
                     end: new Date(p.end_at),
                     isAllDay: p.is_all_day
                 }))
-                .filter(p => p.start < oneMonthAhead && p.end > now);
+                .filter(p =>
+                    pupilMonthSlots.some(slot => slot.start < p.end && slot.end > p.start)
+                );
 
-            const fallbackText = buildFallbackNote(pupil, nextSlot, blockedOverNextMonth);
+            const fallbackText = buildFallbackNote(pupil, nextSlot, affectingUnavailability);
 
             try {
                 const apiKey = await getGeminiApiKey();
 
-                const unavailSummary = blockedOverNextMonth.length
-                    ? blockedOverNextMonth.map(b => {
+                const unavailSummary = affectingUnavailability.length
+                    ? affectingUnavailability.map(b => {
                         const displayEnd = b.isAllDay ? new Date(b.end.getTime() - 86400000) : b.end;
                         const sStr = b.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
                         const eStr = displayEnd.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
                         return sStr === eStr ? `${b.title} (${sStr})` : `${b.title} (${sStr}–${eStr})`;
                     }).join('; ')
-                    : 'None';
+                    : 'None affecting this pupil\'s lesson slot';
 
                 const nextLessonSummary = nextSlot
                     ? `${nextSlot.start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at ${nextSlot.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
@@ -511,11 +515,12 @@
 
                 const prompt = [
                     'Write a brief, friendly 1–2 sentence closing note for a music lesson email.',
-                    'Mention any unavailable periods in the next month (or briefly confirm normal lessons continue if none) and state when the next lesson will be.',
+                    'Mention any unavailable periods over the next month that affect this pupil\'s lesson time (or briefly confirm normal lessons continue if none affect their slot) and state when the next lesson will be.',
                     'Do not include a greeting or sign-off, and use UK date formatting.',
                     `Pupil: ${pupil.pupil_name}`,
+                    `Normal lesson slot: ${pupil.lesson_day !== null && pupil.lesson_day !== undefined ? DAY_NAMES[Number(pupil.lesson_day)] : 'Not set'} at ${pupil.lesson_time ? String(pupil.lesson_time).slice(0, 5) : 'Not set'}`,
                     `Today: ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`,
-                    `Unavailable periods in the next month: ${unavailSummary}`,
+                    `Unavailable periods affecting this pupil's lesson slot in the next month: ${unavailSummary}`,
                     `Next lesson: ${nextLessonSummary}`
                 ].join('\n');
 
