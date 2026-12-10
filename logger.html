@@ -296,7 +296,6 @@
                 return;
             }
 
-            // Fallback: today's date with time rounded down to previous quarter hour
             const rounded = new Date(now);
             rounded.setMinutes(Math.floor(rounded.getMinutes() / 15) * 15, 0, 0);
             document.getElementById('lessonDateTime').value =
@@ -454,11 +453,11 @@
         async function getGeminiApiKey() {
             if (cachedGeminiApiKey) return cachedGeminiApiKey;
             const { data, error } = await window.supabaseClient
-                .from('app_settings')
+                .from('teacher_settings')
                 .select('value')
                 .eq('key', 'gemini_api_key')
                 .single();
-            if (error || !data) throw new Error('Gemini API key not found in app_settings.');
+            if (error || !data) throw new Error('Gemini API key not found in teacher_settings.');
             cachedGeminiApiKey = data.value;
             return cachedGeminiApiKey;
         }
@@ -593,12 +592,10 @@
 
             const selectedPupil = pupils.find(p => p.pupil_id == pupilId);
             
-            // Set Default Location
             if (selectedPupil && selectedPupil.default_location_id) { 
                 document.getElementById('locationSelect').value = selectedPupil.default_location_id; 
             }
             
-            // Set Default Duration
             if (selectedPupil && selectedPupil.default_duration) {
                 durationInput.value = selectedPupil.default_duration;
             } else {
@@ -670,21 +667,17 @@
                     billingContainer.innerHTML = '<div style="font-size: 0.9em; color: #666; font-style: italic;">No customer assigned to this pupil.</div>';
                 }
 
-                // Render Pupil Plan & Availability Card right below Associated Account
                 renderPupilAvailabilityTile(selectedPupil);
 
                 historyCard.style.display = 'block';
                 formCard.style.display = 'block'; 
                 
-                // --- Set Default Lesson Date/Time to Today + Pupil's Normal Lesson Time ---
                 setDefaultLessonDateTime(selectedPupil);
                 
-                // Reset other inputs
                 document.getElementById('comments').value = ''; 
                 document.getElementById('feedback').value = '';
                 document.getElementById('cancellationDetails').value = '';
 
-                // Generate Next Lesson & Unavailability Note above Feedback
                 generateNextLessonNote(selectedPupil);
                 
             } catch (error) { console.error("Error loading data:", error); }
@@ -748,7 +741,6 @@
                 const savedLesson = insertedData[0];
                 const paygMessage = isPayg ? " (Flagged for PAYG billing)" : "";
 
-                // Keep local academic year lesson count in sync if billable
                 if (selectedRule && selectedRule.bill === true) {
                     academicYearLessons.push({
                         pupil_id: pupilId,
@@ -757,7 +749,6 @@
                     });
                 }
                 
-                // --- DUAL-EMAIL LOGIC START ---
                 let baseContent = isPresent ? newLesson.feedback.trim() : (newLesson.cancellation_details ? newLesson.cancellation_details.trim() : "");
                 
                 if (!baseContent && fileUrl) {
@@ -828,9 +819,7 @@
                 } else {
                     alert('🐾 Log saved locally' + paygMessage + '. 🎵');
                 }
-                // --- DUAL-EMAIL LOGIC END ---
                 
-                // --- CLEAR BACK TO SELECTOR ---
                 fileInput.value = ''; 
                 document.getElementById('isPaygCheckbox').checked = false; 
                 document.getElementById('pupilSelect').value = "";
