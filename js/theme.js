@@ -2,6 +2,18 @@
     const THEME_STORAGE_PREFIX = 'studio_theme_v1_';
 
     const PRESET_THEMES = {
+        festive_holly: {
+            id: 'festive_holly',
+            label: 'Festive Holly & Gold',
+            primary: '#14532d',
+            secondary: '#b91c1c',
+            accent: '#b45309',
+            bg: '#fdf8f6',
+            text: '#1c291f',
+            fontHeading: 'Playfair Display',
+            fontBody: 'Nunito',
+            emojis: ['🎄', '🎅', '🔔', '✨']
+        },
         tuxedo_woodland: {
             id: 'tuxedo_woodland',
             label: 'Tuxedo & Woodland',
