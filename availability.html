@@ -131,13 +131,13 @@
             if (cachedApiSecret) return cachedApiSecret;
 
             const { data, error } = await window.supabaseClient
-                .from('app_settings')
+                .from('teacher_settings')
                 .select('value')
                 .eq('key', 'calendar_api_secret')
                 .single();
 
             if (error || !data) {
-                throw new Error('Could not load calendar secret from Supabase.');
+                throw new Error('Could not load calendar secret from teacher_settings.');
             }
             cachedApiSecret = data.value;
             return cachedApiSecret;
@@ -175,7 +175,6 @@
             const end = new Date(ev.end_at);
 
             if (ev.is_all_day) {
-                // Google Calendar all-day end dates are exclusive, so subtract 1 day for display
                 const inclusiveEnd = new Date(end.getTime() - 86400000);
                 const opts = { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' };
                 const startStr = start.toLocaleDateString('en-GB', opts);
@@ -302,7 +301,6 @@
                     return;
                 }
                 const startDate = new Date(`${startVal}T00:00:00`);
-                // Add 1 day because Google Calendar all-day end dates are exclusive
                 const endDate = new Date(`${endVal}T00:00:00`);
                 endDate.setDate(endDate.getDate() + 1);
 
