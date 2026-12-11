@@ -8,14 +8,18 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
+    <script src="js/theme.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --card-bg: #ffffff; --text: #2c362c; --border: #e0e0e0; }
-        body { font-family: 'Nunito', sans-serif; padding: 20px; max-width: 550px; margin: 0 auto; background: var(--bg); color: var(--text); }
+        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --card-bg: #ffffff; --text: #2c362c; --border: #e0e0e0;
+            --font-heading: 'Merriweather', Georgia, serif;
+            --font-body: 'Nunito', system-ui, sans-serif;
+        }
+        body { font-family: var(--font-body); padding: 20px; max-width: 550px; margin: 0 auto; background: var(--bg); color: var(--text); }
         .header-container { text-align: center; margin-bottom: 25px; }
         .emojis { font-size: 2rem; letter-spacing: 10px; margin-bottom: 5px; }
-        h1, h2, h3, h4 { font-family: 'Merriweather', serif; color: var(--tuxedo-black); margin-top: 0; }
+        h1, h2, h3, h4 { font-family: var(--font-heading); color: var(--tuxedo-black); margin-top: 0; }
         .back-btn { background: none; border: none; color: var(--nature-green); font-weight: bold; font-size: 16px; cursor: pointer; padding: 0; margin-bottom: 20px; font-family: 'Nunito', sans-serif; }
         .back-btn:hover { text-decoration: underline; }
         .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); margin-bottom: 20px; border-top: 6px solid var(--tuxedo-black); border-bottom: 3px solid var(--wood); }
@@ -79,7 +83,7 @@
 </head>
 <body>
     <button onclick="window.location.href='menu.html'" class="back-btn">← Back to Menu</button>
-    <div class="header-container"><div class="emojis">🎹 🐈‍⬛ 🌿 🎷</div><h1>Lesson Logger</h1></div>
+    <div class="header-container"><div class="emojis" data-banner-emojis data-functional-emoji="📝" data-random-count="2">📝 🎹 🌿</div><h1>Lesson Logger</h1></div>
 
     <!-- PUPIL SELECTION CARD -->
     <div class="card">

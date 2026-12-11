@@ -7,10 +7,14 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+    <script src="js/theme.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --text: #2c362c; }
-        body { font-family: 'Nunito', sans-serif; padding: 20px; max-width: 800px; margin: 0 auto; background: var(--bg); color: var(--text); }
+        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --text: #2c362c;
+            --font-heading: 'Merriweather', Georgia, serif;
+            --font-body: 'Nunito', system-ui, sans-serif;
+        }
+        body { font-family: var(--font-body); padding: 20px; max-width: 800px; margin: 0 auto; background: var(--bg); color: var(--text); }
         .statement-card { background: var(--tuxedo-white); padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); border-top: 6px solid var(--tuxedo-black); }
         .header-controls { display: flex; justify-content: space-between; margin-bottom: 20px; }
         button { background: var(--tuxedo-black); color: var(--tuxedo-white); border: none; padding: 10px 15px; border-radius: 6px; cursor: pointer; font-family: 'Nunito', sans-serif; font-weight: bold; }
@@ -18,7 +22,7 @@
         .back-btn { background: none; color: var(--nature-green); border: 1px solid var(--nature-green); }
         .back-btn:hover { background: var(--nature-green); color: white; }
         .studio-header { text-align: center; margin-bottom: 40px; border-bottom: 2px solid var(--wood); padding-bottom: 20px; }
-        .studio-header h1 { font-family: 'Merriweather', serif; margin: 0; font-size: 28px; }
+        .studio-header h1 { font-family: var(--font-heading); margin: 0; font-size: 28px; }
         .customer-info { margin-bottom: 30px; font-size: 18px; }
         .customer-info h2 { font-family: 'Merriweather', serif; margin: 0 0 5px 0; }
         table { width: 100%; border-collapse: collapse; margin-bottom: 30px; }
@@ -44,7 +48,8 @@
         <button onclick="window.print()">🖨️ Print Statement</button>
     </div>
     <div class="statement-card">
-        <div class="studio-header"><div style="font-size: 2rem; letter-spacing: 5px; margin-bottom: 5px;">🎹 🌿</div><h1>Statement of Account</h1></div>
+        <div class="studio-header"><div class="emojis" style="font-size: 2rem; letter-spacing: 5px; margin-bottom: 5px;" data-banner-emojis data-functional-emoji="🧾" data-random-count="2">🧾 🎹 🌿</div>
+            <div style="font-size: 2rem; letter-spacing: 5px; margin-bottom: 5px;">🎹 🌿</div><h1>Statement of Account</h1></div>
         <div class="customer-info" id="customerInfo">Loading customer details...</div>
         <table>
             <thead><tr><th>Date</th><th>Description</th><th class="amount-col">Charge</th><th class="amount-col">Payment</th><th class="balance-col">Balance</th></tr></thead>
