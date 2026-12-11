@@ -10,33 +10,40 @@
     <script src="js/theme.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
     <style>
-        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --card-bg: #ffffff; --text: #2c362c;
+        :root {
+            --tuxedo-black: #1a1a1a;
+            --tuxedo-white: #ffffff;
+            --nature-green: #4a7c59;
+            --wood: #8b5a2b;
+            --bg: #f0f2f0;
+            --card-bg: #ffffff;
+            --text: #2c362c;
             --font-heading: 'Merriweather', Georgia, serif;
             --font-body: 'Nunito', system-ui, sans-serif;
         }
         body { font-family: var(--font-body); padding: 20px; max-width: 550px; margin: 0 auto; background: var(--bg); color: var(--text); text-align: center; }
-        .emojis { font-size: 2.5rem; letter-spacing: 15px; margin-bottom: 10px; margin-top: 30px;}
+        .emojis { font-size: 2.5rem; letter-spacing: 15px; margin-bottom: 10px; margin-top: 30px; }
         h1 { font-family: var(--font-heading); color: var(--tuxedo-black); margin-bottom: 20px; }
-        .logout-btn { background: none; border: none; color: #d9534f; font-weight: bold; cursor: pointer; margin-bottom: 20px; font-size: 16px; }
+        .logout-btn { background: none; border: none; color: #d9534f; font-weight: bold; cursor: pointer; margin-bottom: 20px; font-size: 16px; font-family: var(--font-body); }
         .logout-btn:hover { text-decoration: underline; }
         .menu-card { background: var(--card-bg); padding: 30px 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); margin-bottom: 20px; border-top: 6px solid var(--tuxedo-black); border-bottom: 3px solid var(--wood); display: flex; flex-direction: column; gap: 15px; }
-        .menu-btn { background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 16px 20px; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; font-family: 'Nunito', sans-serif; transition: all 0.3s ease; display: block; width: 100%; box-sizing: border-box; }
+        .menu-btn { background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 16px 20px; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; font-family: var(--font-body); transition: all 0.3s ease; display: block; width: 100%; box-sizing: border-box; }
         .menu-btn:hover { background: var(--nature-green); border-color: var(--nature-green); transform: translateY(-2px); }
     </style>
 </head>
 <body>
     <div class="emojis" data-banner-emojis data-functional-emoji="🏠" data-random-count="2">🏠 🎹 🌿</div>
-    <h1>Studio Hub</h1>
-<button onclick="window.supabaseClient.auth.signOut().then(() => window.location.href='index.html')" class="logout-btn">Log Out</button>
+    <h1 data-studio-name>Studio Hub</h1>
+    <button onclick="window.supabaseClient.auth.signOut().then(() => window.location.href='index.html')" class="logout-btn">Log Out</button>
 
     <div class="menu-card">
-      
         <button onclick="window.location.href='logger.html'" class="menu-btn">📝 Log a Lesson</button>
         <button onclick="window.location.href='billing.html'" class="menu-btn">💰 Billing Dashboard</button>
         <button onclick="window.location.href='edit-details.html'" class="menu-btn">✏️ Edit Customer and Pupil Details</button> 
         <button onclick="window.location.href='onboarding.html'" class="menu-btn">👋 New Customer Onboarding</button>
         <button onclick="window.location.href='availability.html'" class="menu-btn">🗓️ Not Teaching Calendar</button>
-        <button onclick="window.location.href='plan-tracker.html'" class="menu-btn">📊 Plan & Availability Tracker</button>    
+        <button onclick="window.location.href='plan-tracker.html'" class="menu-btn">📊 Plan & Availability Tracker</button>
+        <button onclick="window.location.href='customize.html'" class="menu-btn">🎨 Customise Appearance</button>
     </div>
 </body>
 </html>

@@ -57,6 +57,8 @@
             color: var(--tuxedo-black);
         }
         .helper-text { font-size: 13.5px; color: #555; margin-top: -6px; margin-bottom: 14px; }
+
+        /* Preset Theme Grid */
         .preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; }
         .preset-card {
             border: 2px solid #e2e6e2;
@@ -73,6 +75,8 @@
         .swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
         .preset-name { font-weight: 700; font-size: 14px; color: #1a1a1a; margin-bottom: 4px; }
         .preset-emojis { font-size: 16px; letter-spacing: 3px; }
+
+        /* Form Inputs */
         .form-group { margin-bottom: 15px; }
         label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--tuxedo-black); font-size: 14px; }
         input[type="text"], select {
@@ -90,6 +94,8 @@
         .color-item input[type="color"] { width: 100%; height: 38px; border: none; background: none; cursor: pointer; padding: 0; }
         .color-code { font-size: 12px; color: #666; margin-top: 4px; font-family: monospace; }
         .font-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+
+        /* Emoji Selector */
         .emoji-category { margin-bottom: 14px; }
         .emoji-cat-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.6px; color: #666; margin-bottom: 8px; }
         .emoji-grid { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -136,6 +142,8 @@
             font-family: var(--font-body);
         }
         .mini-btn:hover { background: #f0f0f0; }
+
+        /* Save Button */
         .submit-btn {
             background: var(--tuxedo-black);
             color: #ffffff;
@@ -167,18 +175,21 @@
         <h1 data-studio-name>Studio Customisation</h1>
     </div>
 
+    <!-- 1. Ready-Made Themes -->
     <div class="card">
         <div class="section-title">1. Choose a Ready-Made Theme</div>
         <p class="helper-text">Pick a starting look—you can fine-tune any color, font, or emoji below.</p>
         <div class="preset-grid" id="presetGrid"></div>
     </div>
 
+    <!-- 2. Studio Name & Colors -->
     <div class="card">
         <div class="section-title">2. Studio Name, Colors &amp; Fonts</div>
         <div class="form-group">
             <label for="studioNameInput">Studio Display Name</label>
             <input type="text" id="studioNameInput" placeholder="e.g. The Price Flute Studio" oninput="syncLivePreview()">
         </div>
+
         <div class="color-grid">
             <div class="color-item">
                 <label for="primaryColor">Primary</label>
@@ -206,6 +217,7 @@
                 <div class="color-code" id="textCode">#2c362c</div>
             </div>
         </div>
+
         <div class="font-grid" style="margin-top: 16px;">
             <div class="form-group">
                 <label for="headingFont">Heading Font</label>
@@ -218,9 +230,10 @@
         </div>
     </div>
 
+    <!-- 3. Banner Emojis -->
     <div class="card">
         <div class="section-title">3. Personal Banner Emojis</div>
-        <p class="helper-text">Select 2 to 6 emojis. Every page shows its own task icon alongside a random mix from your selection.</p>
+        <p class="helper-text">Select 2 to 6 emojis. Every page shows its own task icon (like 📝 or 💰) alongside a random mix from your selection.</p>
         <div id="emojiPickerContainer"></div>
         <div class="selected-bar">
             <div><strong>Your Pool (<span id="emojiCount">0</span>/6):</strong> <span id="selectedEmojiList" style="font-size: 20px; letter-spacing: 4px;"></span></div>
@@ -228,19 +241,26 @@
         </div>
     </div>
 
+    <!-- Save Card -->
     <div class="card" style="background: transparent; border: none; box-shadow: none; padding: 0;">
         <button type="button" class="submit-btn" id="saveThemeBtn" onclick="saveThemeSettings()">Save Studio Appearance</button>
         <div id="statusMessage"></div>
     </div>
 
     <script>
-        const EMOJI_CATEGORIES = [
+        window.addEventListener('error', (e) => {
+            const el = document.getElementById('statusMessage');
+            if (el) el.innerHTML = `<span class="error">⚠️ Page error: ${e.message}</span>`;
+        });
+
+const EMOJI_CATEGORIES = [
             { title: 'Instruments', items: ['🎹', '🪈', '🎷', '🎻', '🎸', '🎺', '🥁', '🪗'] },
             { title: 'Music & Stage', items: ['🎵', '🎶', '🎼', '🎤', '🎧', '🎭', '✨', '⭐'] },
             { title: 'Nature & Sky', items: ['🌿', '🍃', '🌱', '🌸', '🌻', '☀️', '🌊', '🌈'] },
             { title: 'Companions & Studio', items: ['🐈‍⬛', '🐱', '🐶', '🦉', '🦊', '🦄', '☕', '📚'] },
             { title: 'Festive & Seasonal', items: ['🎄', '🎅', '🔔', '❄️', '⛄', '🎁', '🕯️', '🦌'] }
         ];
+
         const HEADING_FONTS = ['Merriweather', 'Playfair Display', 'Lora', 'Fraunces', 'Libre Baskerville', 'Cormorant Garamond', 'Space Grotesk', 'Nunito', 'Plus Jakarta Sans', 'Inter'];
         const BODY_FONTS = ['Nunito', 'Inter', 'Plus Jakarta Sans', 'Work Sans', 'DM Sans', 'Lato', 'Lora'];
 
@@ -251,16 +271,25 @@
         function getPresetsSafe() {
             return (window.StudioTheme && window.StudioTheme.PRESET_THEMES) || {
                 tuxedo_woodland: {
-                    id: 'tuxedo_woodland', label: 'Tuxedo & Woodland', primary: '#1a1a1a',
-                    secondary: '#4a7c59', accent: '#8b5a2b', bg: '#f0f2f0', text: '#2c362c',
-                    fontHeading: 'Merriweather', fontBody: 'Nunito', emojis: ['🎹', '🐈‍⬛', '🌿', '🎷']
+                    id: 'tuxedo_woodland',
+                    label: 'Tuxedo & Woodland',
+                    primary: '#1a1a1a',
+                    secondary: '#4a7c59',
+                    accent: '#8b5a2b',
+                    bg: '#f0f2f0',
+                    text: '#2c362c',
+                    fontHeading: 'Merriweather',
+                    fontBody: 'Nunito',
+                    emojis: ['🎹', '🐈‍⬛', '🌿', '🎷']
                 }
             };
         }
 
         function populateFontDropdowns() {
-            document.getElementById('headingFont').innerHTML = HEADING_FONTS.map(f => `<option value="${f}">${f}</option>`).join('');
-            document.getElementById('bodyFont').innerHTML = BODY_FONTS.map(f => `<option value="${f}">${f}</option>`).join('');
+            const hSel = document.getElementById('headingFont');
+            const bSel = document.getElementById('bodyFont');
+            hSel.innerHTML = HEADING_FONTS.map(f => `<option value="${f}">${f}</option>`).join('');
+            bSel.innerHTML = BODY_FONTS.map(f => `<option value="${f}">${f}</option>`).join('');
         }
 
         function renderPresetCards() {
@@ -336,7 +365,6 @@
 
         function getCurrentFormConfig() {
             return {
-                id: activePresetId,
                 studioName: document.getElementById('studioNameInput').value.trim() || 'Studio Hub',
                 primary: document.getElementById('primaryColor').value,
                 secondary: document.getElementById('secondaryColor').value,
@@ -367,12 +395,17 @@
             if (!window.supabaseClient) throw new Error('Supabase client not initialized.');
             const { data: { user }, error: userErr } = await window.supabaseClient.auth.getUser();
             if (userErr || !user) throw new Error('Not signed in. Please log in again.');
+
             const { data: teacherRow, error: tErr } = await window.supabaseClient
                 .from('teachers')
                 .select('id, display_name')
                 .eq('auth_user_id', user.id)
                 .single();
-            if (tErr || !teacherRow) throw new Error(`No teacher record found for ${user.email}.`);
+
+            if (tErr || !teacherRow) {
+                throw new Error(`No teacher record found for ${user.email}.`);
+            }
+
             currentTeacherId = teacherRow.id;
             return { user, teacherRow };
         }
@@ -382,11 +415,13 @@
             renderPresetCards();
             renderEmojiPicker();
             syncLivePreview();
+
             try {
                 const { teacherRow } = await resolveCurrentTeacher();
                 const loaded = window.StudioTheme
                     ? await window.StudioTheme.loadAndApplyTeacherTheme(window.supabaseClient)
                     : getPresetsSafe().tuxedo_woodland;
+
                 document.getElementById('studioNameInput').value = loaded.studioName || teacherRow.display_name || '';
                 document.getElementById('primaryColor').value = loaded.primary;
                 document.getElementById('secondaryColor').value = loaded.secondary;
@@ -396,9 +431,11 @@
                 document.getElementById('headingFont').value = loaded.fontHeading;
                 document.getElementById('bodyFont').value = loaded.fontBody;
                 selectedEmojis = [...loaded.emojis];
+
                 renderEmojiPicker();
                 syncLivePreview();
             } catch (err) {
+                console.warn('Customize init note:', err);
                 const el = document.getElementById('statusMessage');
                 if (el) el.innerHTML = `<span class="error">⚠️ ${err.message}</span>`;
             }
@@ -410,9 +447,11 @@
             statusMsg.innerHTML = '';
             btn.disabled = true;
             btn.textContent = 'Saving...';
+
             try {
                 const { user } = await resolveCurrentTeacher();
                 const cfg = getCurrentFormConfig();
+
                 const rows = [
                     { teacher_id: currentTeacherId, key: 'studio_name', value: cfg.studioName },
                     { teacher_id: currentTeacherId, key: 'theme_primary', value: cfg.primary },
@@ -424,12 +463,18 @@
                     { teacher_id: currentTeacherId, key: 'theme_font_body', value: cfg.fontBody },
                     { teacher_id: currentTeacherId, key: 'theme_emojis', value: JSON.stringify(cfg.emojis) }
                 ];
-                const { error } = await window.supabaseClient.from('teacher_settings').upsert(rows, { onConflict: 'teacher_id,key' });
+
+                const { error } = await window.supabaseClient
+                    .from('teacher_settings')
+                    .upsert(rows, { onConflict: 'teacher_id,key' });
+
                 if (error) throw error;
+
                 localStorage.setItem(`studio_theme_v1_${user.id}`, JSON.stringify(cfg));
                 if (window.StudioTheme) window.StudioTheme.applyThemeConfig(cfg);
                 statusMsg.innerHTML = `<span class="success">✅ Studio appearance saved across all pages!</span>`;
             } catch (err) {
+                console.error('Save theme error:', err);
                 statusMsg.innerHTML = `<span class="error">❌ ${err.message}</span>`;
             } finally {
                 btn.disabled = false;
