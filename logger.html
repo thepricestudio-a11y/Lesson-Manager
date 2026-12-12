@@ -172,7 +172,49 @@
         let currentPupilLessons = [];
         let suggestedSlotMatch = null;
         let cachedGeminiApiKey = null;
+        let cachedEmailIdentity = null;
         let latestGeneratedNote = '';
+
+        async function getTeacherEmailIdentity() {
+            if (cachedEmailIdentity) return cachedEmailIdentity;
+
+            let replyTo = '';
+            let studioName = 'Studio Hub';
+
+            try {
+                const { data: { user } } = await window.supabaseClient.auth.getUser();
+                if (user?.email) replyTo = user.email;
+
+                const [teacherRes, settingsRes] = await Promise.all([
+                    window.supabaseClient
+                        .from('teachers')
+                        .select('display_name, email')
+                        .eq('auth_user_id', user.id)
+                        .maybeSingle(),
+                    window.supabaseClient
+                        .from('teacher_settings')
+                        .select('key, value')
+                        .in('key', ['reply_to_email', 'studio_name'])
+                ]);
+
+                if (teacherRes.data?.email) replyTo = teacherRes.data.email;
+                if (teacherRes.data?.display_name) studioName = teacherRes.data.display_name;
+
+                (settingsRes.data || []).forEach(row => {
+                    if (row.key === 'reply_to_email' && row.value && row.value.trim()) {
+                        replyTo = row.value.trim();
+                    }
+                    if (row.key === 'studio_name' && row.value && row.value.trim()) {
+                        studioName = row.value.trim();
+                    }
+                });
+            } catch (err) {
+                console.warn('Could not load teacher reply_to identity:', err);
+            }
+
+            cachedEmailIdentity = { replyTo, studioName };
+            return cachedEmailIdentity;
+        }
 
         function getAcademicYearBounds(now = new Date()) {
             const year = now.getFullYear();
@@ -906,8 +948,13 @@
 
                 if (emailsToSend.length > 0) {
                     saveBtn.textContent = 'Sending Emails...';
+                    const teacherIdentity = await getTeacherEmailIdentity();
                     for (const emailData of emailsToSend) {
-                        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, emailData);
+                        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                            ...emailData,
+                            reply_to: teacherIdentity.replyTo,
+                            from_name: teacherIdentity.studioName
+                        });
                     }
                     alert('🐾 Log saved' + paygMessage + ' and emails sent! 🎵');
                 } else {
