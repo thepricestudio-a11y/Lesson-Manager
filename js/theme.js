@@ -320,6 +320,10 @@
                 animation: xmasSleighFlyReverse 22s linear infinite;
                 animation-delay: 7s;
             }
+            .xmas-flip {
+                display: inline-block;
+                transform: scaleX(-1);
+            }
             @keyframes xmasSleighFly {
                 0%   { left: -320px; top: 9%;  transform: rotate(-4deg); }
                 25%  { top: 6%;               transform: rotate(2deg); }
@@ -409,6 +413,10 @@
         document.head.appendChild(style);
     }
 
+    function flipEmojiSequence(emojis) {
+        return emojis.map((em) => `<span class="xmas-flip">${em}</span>`).join('');
+    }
+
     function enableChristmasFX() {
         if (christmasActive) return;
         christmasActive = true;
@@ -429,16 +437,16 @@
             const overlay = document.createElement('div');
             overlay.id = 'xmas-overlay';
 
-            // Top sleigh (left -> right): reindeer on the right leading the sleigh
+            // Top sleigh (left -> right): order & path maintained, each emoji flipped individually
             const sleigh1 = document.createElement('div');
             sleigh1.className = 'xmas-sleigh';
-            sleigh1.textContent = '✨🎅🛷🦌🦌🦌';
+            sleigh1.innerHTML = flipEmojiSequence(['✨', '🎅', '🛷', '🦌', '🦌', '🦌']);
             overlay.appendChild(sleigh1);
 
-            // Bottom sleigh (right -> left): reindeer on the left leading the sleigh
+            // Bottom sleigh (right -> left): order & path maintained, each emoji flipped individually
             const sleigh2 = document.createElement('div');
             sleigh2.className = 'xmas-sleigh-2';
-            sleigh2.textContent = '❄️🦌🛷🤶✨';
+            sleigh2.innerHTML = flipEmojiSequence(['❄️', '🦌', '🛷', '🤶', '✨']);
             overlay.appendChild(sleigh2);
 
             // 42 Snowflakes
