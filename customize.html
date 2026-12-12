@@ -79,7 +79,7 @@
         /* Form Inputs */
         .form-group { margin-bottom: 15px; }
         label { display: block; font-weight: 700; margin-bottom: 6px; color: var(--tuxedo-black); font-size: 14px; }
-        input[type="text"], select {
+        input[type="text"], input[type="email"], select {
             width: 100%;
             padding: 10px 12px;
             border: 1px solid var(--border);
@@ -88,6 +88,10 @@
             font-size: 15px;
             box-sizing: border-box;
             background: #fff;
+        }
+        input[type="text"]:focus, input[type="email"]:focus, select:focus {
+            outline: none;
+            border-color: var(--nature-green);
         }
         .color-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 12px; }
         .color-item { background: #fafafa; border: 1px solid #e5e5e5; border-radius: 8px; padding: 10px; text-align: center; }
@@ -190,12 +194,6 @@
             <input type="text" id="studioNameInput" placeholder="e.g. The Price Flute Studio" oninput="syncLivePreview()">
         </div>
 
-        <div class="form-group">
-            <label for="replyToEmailInput">Reply-To Email for Lesson Notes</label>
-            <input type="email" id="replyToEmailInput" placeholder="e.g. hello@yourmusicstudio.co.uk">
-            <div class="helper-text" style="margin-top: -10px; margin-bottom: 12px;">Parent and pupil replies to lesson emails will go to this address.</div>
-        </div>
-
         <div class="color-grid">
             <div class="color-item">
                 <label for="primaryColor">Primary</label>
@@ -244,6 +242,16 @@
         <div class="selected-bar">
             <div><strong>Your Pool (<span id="emojiCount">0</span>/6):</strong> <span id="selectedEmojiList" style="font-size: 20px; letter-spacing: 4px;"></span></div>
             <button type="button" class="mini-btn" onclick="shuffleBannerPreview()">🎲 Test Random Banner</button>
+        </div>
+    </div>
+
+    <!-- 4. Lesson Email Reply-To -->
+    <div class="card">
+        <div class="section-title">4. Lesson Email Reply-To</div>
+        <p class="helper-text">When you send lesson notes or PAYG notices from Lesson Logger, parent and pupil replies will be directed to this address.</p>
+        <div class="form-group" style="margin-bottom: 0;">
+            <label for="replyToEmailInput">Reply-To Email Address</label>
+            <input type="email" id="replyToEmailInput" placeholder="e.g. hello@yourmusicstudio.co.uk">
         </div>
     </div>
 
@@ -492,7 +500,7 @@ const EMOJI_CATEGORIES = [
 
                 localStorage.setItem(`studio_theme_v1_${user.id}`, JSON.stringify(cfg));
                 if (window.StudioTheme) window.StudioTheme.applyThemeConfig(cfg);
-                statusMsg.innerHTML = `<span class="success">✅ Studio appearance saved across all pages!</span>`;
+                statusMsg.innerHTML = `<span class="success">✅ Studio settings saved across all pages!</span>`;
             } catch (err) {
                 console.error('Save theme error:', err);
                 statusMsg.innerHTML = `<span class="error">❌ ${err.message}</span>`;
