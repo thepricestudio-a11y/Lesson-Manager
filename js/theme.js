@@ -3,18 +3,6 @@
     const MUTE_STORAGE_KEY = 'studio_christmas_muted';
 
     const PRESET_THEMES = {
-        festive_holly: {
-            id: 'festive_holly',
-            label: 'Festive Holly & Gold',
-            primary: '#14532d',
-            secondary: '#b91c1c',
-            accent: '#b45309',
-            bg: '#fdf8f6',
-            text: '#1c291f',
-            fontHeading: 'Playfair Display',
-            fontBody: 'Nunito',
-            emojis: ['🎄', '🎅', '🔔', '✨']
-        },
         tuxedo_woodland: {
             id: 'tuxedo_woodland',
             label: 'Tuxedo & Woodland',
@@ -170,19 +158,94 @@
        ========================================================================= */
     let christmasActive = false;
     let audioCtx = null;
-    let jingleIndex = 0;
+    let phraseIndex = 0;
 
-    // Jingle Bells melody notes in Hz (E5, E5, E5, E5, E5, E5, E5, G5, C5, D5, E5...)
-    const JINGLE_NOTES = [
-        659.25, 659.25, 659.25,
-        659.25, 659.25, 659.25,
-        659.25, 783.99, 523.25, 587.33, 659.25,
-        698.46, 698.46, 698.46, 698.46,
-        698.46, 659.25, 659.25, 659.25,
-        659.25, 587.33, 587.33, 659.25, 587.33, 783.99
+    // Multi-note phrases from Jingle Bells so every click plays a mini-jingle!
+    const JINGLE_PHRASES = [
+        // Phrase 1: "Jin-gle bells, jin-gle bells" (E5, E5, E5 - - E5, E5, E5)
+        [
+            { freq: 659.25, delay: 0.00, dur: 0.14 },
+            { freq: 659.25, delay: 0.15, dur: 0.14 },
+            { freq: 659.25, delay: 0.30, dur: 0.24 },
+            { freq: 659.25, delay: 0.58, dur: 0.14 },
+            { freq: 659.25, delay: 0.73, dur: 0.14 },
+            { freq: 659.25, delay: 0.88, dur: 0.26 }
+        ],
+        // Phrase 2: "Jin-gle all the way!" (E5, G5, C5, D5, E5)
+        [
+            { freq: 659.25, delay: 0.00, dur: 0.14 },
+            { freq: 783.99, delay: 0.15, dur: 0.14 },
+            { freq: 523.25, delay: 0.30, dur: 0.14 },
+            { freq: 587.33, delay: 0.45, dur: 0.14 },
+            { freq: 659.25, delay: 0.60, dur: 0.36 }
+        ],
+        // Phrase 3: "Oh what fun it is to ride" (F5, F5, F5, F5, F5, E5, E5)
+        [
+            { freq: 698.46, delay: 0.00, dur: 0.14 },
+            { freq: 698.46, delay: 0.15, dur: 0.14 },
+            { freq: 698.46, delay: 0.30, dur: 0.16 },
+            { freq: 698.46, delay: 0.48, dur: 0.13 },
+            { freq: 698.46, delay: 0.62, dur: 0.14 },
+            { freq: 659.25, delay: 0.78, dur: 0.14 },
+            { freq: 659.25, delay: 0.93, dur: 0.24 }
+        ],
+        // Phrase 4: "In a one-horse o-pen sleigh!" (E5, D5, D5, E5, D5, G5)
+        [
+            { freq: 659.25, delay: 0.00, dur: 0.14 },
+            { freq: 587.33, delay: 0.15, dur: 0.14 },
+            { freq: 587.33, delay: 0.30, dur: 0.14 },
+            { freq: 659.25, delay: 0.45, dur: 0.14 },
+            { freq: 587.33, delay: 0.60, dur: 0.20 },
+            { freq: 783.99, delay: 0.82, dur: 0.36 }
+        ]
     ];
 
-    function playJingleBellNote() {
+    function triggerBellHit(ctx, startTime, freq, duration) {
+        const osc = ctx.createOscillator();
+        const overtone = ctx.createOscillator();
+        const sparkle = ctx.createOscillator();
+        const gain = ctx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, startTime);
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, startTime);
+
+        // Sleigh bell metallic shimmer
+        sparkle.type = 'sine';
+        sparkle.frequency.setValueAtTime(freq * 3.01, startTime);
+
+        gain.gain.setValueAtTime(0.0001, startTime);
+        gain.gain.exponentialRampToValueAtTime(0.16, startTime + 0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.12);
+
+        const overtoneGain = ctx.createGain();
+        overtoneGain.gain.setValueAtTime(0.05, startTime);
+        overtoneGain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration * 0.7);
+
+        const sparkleGain = ctx.createGain();
+        sparkleGain.gain.setValueAtTime(0.025, startTime);
+        sparkleGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.08);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        sparkle.connect(sparkleGain);
+        sparkleGain.connect(gain);
+        gain.connect(ctx.destination);
+
+        osc.start(startTime);
+        overtone.start(startTime);
+        sparkle.start(startTime);
+
+        const stopAt = startTime + duration + 0.14;
+        osc.stop(stopAt);
+        overtone.stop(stopAt);
+        sparkle.stop(stopAt);
+    }
+
+    function playJingleBellPhrase() {
         if (!christmasActive) return;
         if (localStorage.getItem(MUTE_STORAGE_KEY) === 'true') return;
 
@@ -193,38 +256,12 @@
             if (audioCtx.state === 'suspended') audioCtx.resume();
 
             const now = audioCtx.currentTime;
-            const freq = JINGLE_NOTES[jingleIndex % JINGLE_NOTES.length];
-            jingleIndex += 1;
+            const phrase = JINGLE_PHRASES[phraseIndex % JINGLE_PHRASES.length];
+            phraseIndex += 1;
 
-            // Main chime oscillator
-            const osc = audioCtx.createOscillator();
-            const gain = audioCtx.createGain();
-            osc.type = 'sine';
-            osc.frequency.setValueAtTime(freq, now);
-
-            // Harmonic bell shimmer
-            const shimmer = audioCtx.createOscillator();
-            const shimmerGain = audioCtx.createGain();
-            shimmer.type = 'triangle';
-            shimmer.frequency.setValueAtTime(freq * 2, now);
-
-            gain.gain.setValueAtTime(0.001, now);
-            gain.gain.exponentialRampToValueAtTime(0.18, now + 0.015);
-            gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.45);
-
-            shimmerGain.gain.setValueAtTime(0.001, now);
-            shimmerGain.gain.exponentialRampToValueAtTime(0.07, now + 0.01);
-            shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.25);
-
-            osc.connect(gain);
-            gain.connect(audioCtx.destination);
-            shimmer.connect(shimmerGain);
-            shimmerGain.connect(audioCtx.destination);
-
-            osc.start(now);
-            shimmer.start(now);
-            osc.stop(now + 0.46);
-            shimmer.stop(now + 0.26);
+            phrase.forEach((note) => {
+                triggerBellHit(audioCtx, now + note.delay, note.freq, note.dur);
+            });
         } catch (_) {
             // Ignore audio errors on restricted devices
         }
@@ -234,7 +271,7 @@
         if (!christmasActive) return;
         const target = e.target.closest('button, .menu-btn, .preset-card, .emoji-chip, .action-link, a');
         if (target && target.id !== 'xmasMuteBtn') {
-            playJingleBellNote();
+            playJingleBellPhrase();
         }
     }
 
@@ -284,16 +321,16 @@
                 animation-delay: 7s;
             }
             @keyframes xmasSleighFly {
-                0% { left: -320px; top: 9%; transform: rotate(-4deg); }
-                25% { top: 6%; transform: rotate(2deg); }
-                50% { top: 11%; transform: rotate(-3deg); }
-                75% { top: 7%; transform: rotate(3deg); }
-                100% { left: calc(100vw + 320px); top: 9%; transform: rotate(-2deg); }
+                0%   { left: -320px; top: 9%;  transform: scaleX(-1) rotate(4deg); }
+                25%  { top: 6%;               transform: scaleX(-1) rotate(-2deg); }
+                50%  { top: 11%;              transform: scaleX(-1) rotate(3deg); }
+                75%  { top: 7%;               transform: scaleX(-1) rotate(-3deg); }
+                100% { left: calc(100vw + 320px); top: 9%; transform: scaleX(-1) rotate(2deg); }
             }
             @keyframes xmasSleighFlyReverse {
-                0% { right: -300px; top: 78%; transform: scaleX(-1) rotate(-3deg); }
-                50% { top: 73%; transform: scaleX(-1) rotate(3deg); }
-                100% { right: calc(100vw + 300px); top: 76%; transform: scaleX(-1) rotate(-2deg); }
+                0%   { right: -300px; top: 78%; transform: scaleX(1) rotate(3deg); }
+                50%  { top: 73%;                transform: scaleX(1) rotate(-3deg); }
+                100% { right: calc(100vw + 300px); top: 76%; transform: scaleX(1) rotate(2deg); }
             }
             #xmas-lights-bar {
                 position: fixed;
@@ -392,15 +429,15 @@
             const overlay = document.createElement('div');
             overlay.id = 'xmas-overlay';
 
-            // Santa sleighs
+            // Santa sleighs (facing direction of travel)
             const sleigh1 = document.createElement('div');
             sleigh1.className = 'xmas-sleigh';
-            sleigh1.textContent = '✨🦌🦌🦌🛷🎅';
+            sleigh1.textContent = '✨🎅🛷🦌🦌🦌';
             overlay.appendChild(sleigh1);
 
             const sleigh2 = document.createElement('div');
             sleigh2.className = 'xmas-sleigh-2';
-            sleigh2.textContent = '❄️🦌🛷🤶✨';
+            sleigh2.textContent = '✨🤶🛷🦌❄️';
             overlay.appendChild(sleigh2);
 
             // 42 Snowflakes
@@ -438,7 +475,7 @@
                 const next = localStorage.getItem(MUTE_STORAGE_KEY) !== 'true';
                 localStorage.setItem(MUTE_STORAGE_KEY, String(next));
                 updateLabel();
-                if (!next) playJingleBellNote();
+                if (!next) playJingleBellPhrase();
             });
             document.body.appendChild(muteBtn);
         }
