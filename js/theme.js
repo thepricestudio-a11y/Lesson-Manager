@@ -321,16 +321,16 @@
                 animation-delay: 7s;
             }
             @keyframes xmasSleighFly {
-                0%   { left: -320px; top: 9%;  transform: scaleX(-1) rotate(4deg); }
-                25%  { top: 6%;               transform: scaleX(-1) rotate(-2deg); }
-                50%  { top: 11%;              transform: scaleX(-1) rotate(3deg); }
-                75%  { top: 7%;               transform: scaleX(-1) rotate(-3deg); }
-                100% { left: calc(100vw + 320px); top: 9%; transform: scaleX(-1) rotate(2deg); }
+                0%   { left: -320px; top: 9%;  transform: rotate(-4deg); }
+                25%  { top: 6%;               transform: rotate(2deg); }
+                50%  { top: 11%;              transform: rotate(-3deg); }
+                75%  { top: 7%;               transform: rotate(3deg); }
+                100% { left: calc(100vw + 320px); top: 9%; transform: rotate(-2deg); }
             }
             @keyframes xmasSleighFlyReverse {
-                0%   { right: -300px; top: 78%; transform: scaleX(1) rotate(3deg); }
-                50%  { top: 73%;                transform: scaleX(1) rotate(-3deg); }
-                100% { right: calc(100vw + 300px); top: 76%; transform: scaleX(1) rotate(2deg); }
+                0%   { right: -300px; top: 78%; transform: rotate(-3deg); }
+                50%  { top: 73%;                transform: rotate(3deg); }
+                100% { right: calc(100vw + 300px); top: 76%; transform: rotate(-2deg); }
             }
             #xmas-lights-bar {
                 position: fixed;
@@ -429,15 +429,16 @@
             const overlay = document.createElement('div');
             overlay.id = 'xmas-overlay';
 
-            // Santa sleighs (facing direction of travel)
+            // Top sleigh (left -> right): reindeer on the right leading the sleigh
             const sleigh1 = document.createElement('div');
             sleigh1.className = 'xmas-sleigh';
             sleigh1.textContent = '✨🎅🛷🦌🦌🦌';
             overlay.appendChild(sleigh1);
 
+            // Bottom sleigh (right -> left): reindeer on the left leading the sleigh
             const sleigh2 = document.createElement('div');
             sleigh2.className = 'xmas-sleigh-2';
-            sleigh2.textContent = '✨🤶🛷🦌❄️';
+            sleigh2.textContent = '❄️🦌🛷🤶✨';
             overlay.appendChild(sleigh2);
 
             // 42 Snowflakes
