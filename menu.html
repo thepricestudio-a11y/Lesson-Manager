@@ -29,6 +29,7 @@
         .menu-card { background: var(--card-bg); padding: 30px 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); margin-bottom: 20px; border-top: 6px solid var(--tuxedo-black); border-bottom: 3px solid var(--wood); display: flex; flex-direction: column; gap: 15px; }
         .menu-btn { background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 16px 20px; border-radius: 8px; cursor: pointer; font-size: 18px; font-weight: bold; font-family: var(--font-body); transition: all 0.3s ease; display: block; width: 100%; box-sizing: border-box; }
         .menu-btn:hover { background: var(--nature-green); border-color: var(--nature-green); transform: translateY(-2px); }
+        .admin-btn { background: var(--wood); border-color: var(--wood); }
     </style>
 </head>
 <body>
@@ -44,6 +45,34 @@
         <button onclick="window.location.href='availability.html'" class="menu-btn">🗓️ Not Teaching Calendar</button>
         <button onclick="window.location.href='plan-tracker.html'" class="menu-btn">📊 Plan & Availability Tracker</button>
         <button onclick="window.location.href='customize.html'" class="menu-btn">🎨 Customise Appearance</button>
+        <button id="adminTeachersBtn" onclick="window.location.href='admin-teachers.html'" class="menu-btn admin-btn" style="display:none;">🛡️ Manage Teachers</button>
     </div>
+
+    <script>
+        async function revealAdminButtonIfAuthorized() {
+            const btn = document.getElementById('adminTeachersBtn');
+            if (!btn || !window.supabaseClient) return;
+
+            try {
+                const { data: { session } } = await window.supabaseClient.auth.getSession();
+                const userId = session?.user?.id;
+                if (!userId) return;
+
+                const { data, error } = await window.supabaseClient
+                    .from('teachers')
+                    .select('is_admin, is_active')
+                    .eq('auth_user_id', userId)
+                    .maybeSingle();
+
+                if (!error && data && data.is_admin === true && data.is_active === true) {
+                    btn.style.display = 'block';
+                }
+            } catch (err) {
+                console.warn('Admin menu check skipped:', err);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', revealAdminButtonIfAuthorized);
+    </script>
 </body>
 </html>
