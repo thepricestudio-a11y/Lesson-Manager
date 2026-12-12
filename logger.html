@@ -169,6 +169,7 @@
         let attendanceRules = [];
         let unavailablePeriods = [];
         let academicYearLessons = [];
+        let currentPupilLessons = [];
         let suggestedSlotMatch = null;
         let cachedGeminiApiKey = null;
         let latestGeneratedNote = '';
@@ -191,7 +192,67 @@
             });
         }
 
-        function getPupilSlotOccurrences(pupil, rangeStart, rangeEnd, excludeUnavailable = true) {
+        function getCancelledDateKeySet(lessonsList) {
+            const keys = new Set();
+            (lessonsList || []).forEach(lesson => {
+                const rule = attendanceRules.find(a => a.id == lesson.attendance);
+                const desc = (rule?.description || '').toLowerCase();
+                const hasCancellationField = Boolean(lesson.cancellation_date || lesson.cancellation_details);
+                const isCancelledRule = desc.includes('cancel');
+
+                if (!hasCancellationField && !isCancelledRule) return;
+
+                if (lesson.cancellation_date) {
+                    const cDate = new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`);
+                    if (!isNaN(cDate)) {
+                        keys.add(`${cDate.getFullYear()}-${cDate.getMonth()}-${cDate.getDate()}`);
+                    }
+                }
+                if (lesson.created_at && isCancelledRule) {
+                    const crDate = new Date(lesson.created_at);
+                    if (!isNaN(crDate)) {
+                        keys.add(`${crDate.getFullYear()}-${crDate.getMonth()}-${crDate.getDate()}`);
+                    }
+                }
+            });
+            return keys;
+        }
+
+        function getFutureCancelledLessons(lessonsList, now = new Date()) {
+            const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+            const results = [];
+
+            (lessonsList || []).forEach(lesson => {
+                const rule = attendanceRules.find(a => a.id == lesson.attendance);
+                const desc = (rule?.description || '').toLowerCase();
+                const hasCancellationField = Boolean(lesson.cancellation_date || lesson.cancellation_details);
+                const isCancelledRule = desc.includes('cancel');
+
+                if (!hasCancellationField && !isCancelledRule) return;
+
+                let targetDate = null;
+                if (lesson.cancellation_date) {
+                    const parsed = new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`);
+                    if (!isNaN(parsed)) targetDate = parsed;
+                } else if (lesson.created_at && isCancelledRule) {
+                    const parsed = new Date(lesson.created_at);
+                    if (!isNaN(parsed)) targetDate = parsed;
+                }
+
+                if (targetDate && targetDate > todayStart) {
+                    results.push({
+                        date: targetDate,
+                        dateStr: targetDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }),
+                        details: lesson.cancellation_details || rule?.description || 'Cancelled'
+                    });
+                }
+            });
+
+            results.sort((a, b) => a.date - b.date);
+            return results;
+        }
+
+        function getPupilSlotOccurrences(pupil, rangeStart, rangeEnd, excludeUnavailable = true, cancelledDateKeys = new Set()) {
             if (pupil.lesson_day === null || pupil.lesson_day === undefined || !pupil.lesson_time) {
                 return [];
             }
@@ -217,9 +278,10 @@
                         0
                     );
                     const end = new Date(start.getTime() + durationMins * 60000);
+                    const dayKey = `${start.getFullYear()}-${start.getMonth()}-${start.getDate()}`;
 
                     if (start >= rangeStart && start < rangeEnd) {
-                        const blocked = isSlotUnavailable(start, end);
+                        const blocked = isSlotUnavailable(start, end) || cancelledDateKeys.has(dayKey);
                         if (!excludeUnavailable || !blocked) {
                             slots.push({ start, end, blocked });
                         }
@@ -399,6 +461,7 @@
             const { academicEnd } = getAcademicYearBounds(now);
             const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
             const scanStart = tomorrowStart < academicEnd ? tomorrowStart : academicEnd;
+            const cancelledKeys = getCancelledDateKeySet(currentPupilLessons);
 
             const hasDay = selectedPupil.lesson_day !== null && selectedPupil.lesson_day !== undefined;
             const dayLabel = hasDay ? DAY_NAMES[Number(selectedPupil.lesson_day)] : 'Not set';
@@ -413,7 +476,7 @@
             const needed = hasPlan ? Math.max(0, planTotal - taken) : null;
 
             const availableSlots = (hasDay && selectedPupil.lesson_time)
-                ? getPupilSlotOccurrences(selectedPupil, scanStart, academicEnd, true).length
+                ? getPupilSlotOccurrences(selectedPupil, scanStart, academicEnd, true, cancelledKeys).length
                 : null;
 
             const buffer = (availableSlots !== null && needed !== null) ? availableSlots - needed : null;
@@ -466,19 +529,28 @@
             return cachedGeminiApiKey;
         }
 
-        function buildFallbackNote(pupil, nextSlot, affectingUnavailability) {
+        function buildFallbackNote(pupil, nextSlot, affectingUnavailability, futureCancelled) {
             const pupilName = pupil.pupil_name || 'your';
             const nextSlotText = nextSlot
                 ? `${nextSlot.start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at ${nextSlot.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
                 : 'to be confirmed';
 
+            const parts = [];
+            if (futureCancelled.length > 0) {
+                const cancelledList = futureCancelled.map(c => `${c.dateStr} (${c.details})`).join(', ');
+                parts.push(`Please note that ${pupilName}'s lesson on ${cancelledList} has been cancelled.`);
+            }
             if (affectingUnavailability.length > 0) {
                 const blockedList = affectingUnavailability
                     .map(b => `${b.title} (${b.start.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })})`)
                     .join(', ');
-                return `Upcoming schedule note: please note there is no teaching during ${blockedList} affecting ${pupilName}'s lesson slot. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
+                parts.push(`There is no teaching during ${blockedList} affecting ${pupilName}'s lesson slot.`);
             }
-            return `There are no unavailable periods affecting ${pupilName}'s lesson slot over the next month. ${pupilName}'s next scheduled lesson is ${nextSlotText}.`;
+            if (parts.length === 0) {
+                parts.push(`There are no cancellations or unavailable periods affecting ${pupilName}'s lesson slot over the next month.`);
+            }
+            parts.push(`${pupilName}'s next lesson is ${nextSlotText}.`);
+            return parts.join(' ');
         }
 
         async function generateNextLessonNote(pupilOverride = null) {
@@ -499,13 +571,15 @@
             const now = new Date();
             const oneMonthAhead = new Date(now.getTime() + 30 * 86400000);
             const { academicEnd } = getAcademicYearBounds(now);
+            const cancelledKeys = getCancelledDateKeySet(currentPupilLessons);
+            const futureCancelled = getFutureCancelledLessons(currentPupilLessons, now);
 
             const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
-            const upcomingSlots = getPupilSlotOccurrences(pupil, tomorrowStart, academicEnd, true);
+            const upcomingSlots = getPupilSlotOccurrences(pupil, tomorrowStart, academicEnd, true, cancelledKeys);
             const nextSlot = upcomingSlots.length > 0 ? upcomingSlots[0] : null;
 
             const monthWindowEnd = oneMonthAhead < academicEnd ? oneMonthAhead : academicEnd;
-            const pupilMonthSlots = getPupilSlotOccurrences(pupil, tomorrowStart, monthWindowEnd, false);
+            const pupilMonthSlots = getPupilSlotOccurrences(pupil, tomorrowStart, monthWindowEnd, false, new Set());
 
             const affectingUnavailability = unavailablePeriods
                 .map(p => ({
@@ -518,10 +592,14 @@
                     pupilMonthSlots.some(slot => slot.start < p.end && slot.end > p.start)
                 );
 
-            const fallbackText = buildFallbackNote(pupil, nextSlot, affectingUnavailability);
+            const fallbackText = buildFallbackNote(pupil, nextSlot, affectingUnavailability, futureCancelled);
 
             try {
                 const apiKey = await getGeminiApiKey();
+
+                const cancelledSummary = futureCancelled.length
+                    ? futureCancelled.map(c => `${c.dateStr} (${c.details})`).join('; ')
+                    : 'None recorded for future dates';
 
                 const unavailSummary = affectingUnavailability.length
                     ? affectingUnavailability.map(b => {
@@ -538,13 +616,15 @@
 
                 const prompt = [
                     'Write a brief, friendly 1–2 sentence closing note for a music lesson email.',
-                    'Mention any unavailable periods over the next month that affect this pupil\'s lesson time (or briefly confirm normal lessons continue if none affect their slot) and state when the next lesson will be.',
+                    'Carefully check the future-dated cancellations in the pupil\'s lesson record so you NEVER tell the pupil they have a lesson on a date that has already been cancelled.',
+                    'Mention any future-dated cancellations and any unavailable periods over the next month affecting this pupil\'s lesson time (or briefly confirm normal lessons continue if none affect their slot), and state when the next actual lesson will be.',
                     'Do not include a greeting or sign-off, and use UK date formatting.',
                     `Pupil: ${pupil.pupil_name}`,
                     `Normal lesson slot: ${pupil.lesson_day !== null && pupil.lesson_day !== undefined ? DAY_NAMES[Number(pupil.lesson_day)] : 'Not set'} at ${pupil.lesson_time ? String(pupil.lesson_time).slice(0, 5) : 'Not set'}`,
                     `Today: ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`,
+                    `Future-dated cancellations on this pupil's lesson record: ${cancelledSummary}`,
                     `Unavailable periods affecting this pupil's lesson slot in the next month: ${unavailSummary}`,
-                    `Next lesson: ${nextLessonSummary}`
+                    `Next actual lesson: ${nextLessonSummary}`
                 ].join('\n');
 
                 const response = await fetch(
@@ -591,6 +671,7 @@
                 historyCard.style.display = 'none';
                 formCard.style.display = 'none';
                 availabilityContainer.innerHTML = '';
+                currentPupilLessons = [];
                 return;
             }
 
@@ -607,10 +688,18 @@
             }
 
             try {
-                const { data: history, error } = await window.supabaseClient.from('lessons').select('*').eq('pupil_id', pupilId).order('created_at', { ascending: false }).limit(5);
+                const { data: allPupilLessons, error } = await window.supabaseClient
+                    .from('lessons')
+                    .select('*')
+                    .eq('pupil_id', pupilId)
+                    .order('created_at', { ascending: false });
+                if (error) throw error;
+
+                currentPupilLessons = allPupilLessons || [];
+                const history = currentPupilLessons.slice(0, 5);
                 const historyBox = document.getElementById('historyBox'); historyBox.innerHTML = '';
                 
-                if (history && history.length > 0) {
+                if (history.length > 0) {
                     history.forEach(lesson => {
                         const dateObj = new Date(lesson.created_at);
                         const date = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
@@ -620,8 +709,9 @@
                         const paygTag = lesson.payg ? `<span class="payg-badge">PAYG</span>` : '';
                         
                         let notesHtml = '';
-                        if (lesson.cancellation_details) {
-                            notesHtml = `<em class="comments-text">Cancelled: "${lesson.cancellation_details}"</em>`;
+                        if (lesson.cancellation_details || lesson.cancellation_date) {
+                            const cDateLabel = lesson.cancellation_date ? ` (${lesson.cancellation_date})` : '';
+                            notesHtml = `<em class="comments-text">Cancelled${cDateLabel}: "${lesson.cancellation_details || attText}"</em>`;
                         } else {
                             notesHtml = `<em class="comments-text">Notes: "${lesson.comments || 'N/A'}"</em><em class="comments-text">Sent: "${lesson.feedback || 'N/A'}"</em>`;
                         }
@@ -830,6 +920,7 @@
                 document.getElementById('historyCard').style.display = 'none';
                 document.getElementById('formCard').style.display = 'none';
                 document.getElementById('availabilityTileContainer').innerHTML = '';
+                currentPupilLessons = [];
                 setupQuickPickButton();
                 
             } catch (error) { 
@@ -844,3 +935,4 @@
     </script>
 </body>
 </html>
+```[cite: 7]
