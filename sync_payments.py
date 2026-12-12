@@ -249,7 +249,11 @@ if unprocessed_payg:
                         "currency": "GBP",
                         "links": {"mandate": gc_mandate_id},
                         "description": "Lesson PAYG Charge",
-                    }
+                        "metadata": {"lesson_id": str(lesson["id"])},
+                    },
+                    headers={
+                        "Idempotency-Key": f"lesson-payg-{lesson['id']}",
+                    },
                 )
 
                 supabase.table("lessons").update({
