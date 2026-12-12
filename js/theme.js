@@ -437,16 +437,16 @@
             const overlay = document.createElement('div');
             overlay.id = 'xmas-overlay';
 
-            // Top sleigh (left -> right): order & path maintained, each emoji flipped individually
+            // Top sleigh (left -> right): each emoji flipped right-facing, order & path maintained
             const sleigh1 = document.createElement('div');
             sleigh1.className = 'xmas-sleigh';
             sleigh1.innerHTML = flipEmojiSequence(['✨', '🎅', '🛷', '🦌', '🦌', '🦌']);
             overlay.appendChild(sleigh1);
 
-            // Bottom sleigh (right -> left): order & path maintained, each emoji flipped individually
+            // Bottom sleigh (right -> left): unflipped emojis already face left into direction of travel
             const sleigh2 = document.createElement('div');
             sleigh2.className = 'xmas-sleigh-2';
-            sleigh2.innerHTML = flipEmojiSequence(['❄️', '🦌', '🛷', '🤶', '✨']);
+            sleigh2.textContent = '❄️🦌🛷🤶✨';
             overlay.appendChild(sleigh2);
 
             // 42 Snowflakes
