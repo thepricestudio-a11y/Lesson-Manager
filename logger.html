@@ -428,7 +428,7 @@
                         .gt('end_at', scanStart.toISOString()),
                     window.supabaseClient
                         .from('lessons')
-                        .select('pupil_id, created_at, attendance_rules(bill)')
+                        .select('pupil_id, created_at, attendance')
                         .gte('created_at', academicStart.toISOString())
                 ]);
 
@@ -509,9 +509,12 @@
             const dayLabel = hasDay ? DAY_NAMES[Number(selectedPupil.lesson_day)] : 'Not set';
             const timeLabel = selectedPupil.lesson_time ? String(selectedPupil.lesson_time).slice(0, 5) : 'Not set';
 
-            const taken = academicYearLessons.filter(
-                l => l.pupil_id == selectedPupil.pupil_id && l.attendance_rules && l.attendance_rules.bill === true
-            ).length;
+            const taken = academicYearLessons.filter(l => {
+                if (l.pupil_id != selectedPupil.pupil_id) return false;
+                if (l.attendance_rules && l.attendance_rules.bill === true) return true;
+                const rule = attendanceRules.find(a => a.id == l.attendance);
+                return Boolean(rule && rule.bill === true);
+            }).length;
 
             const hasPlan = selectedPupil.plan_lessons !== null && selectedPupil.plan_lessons !== undefined;
             const planTotal = hasPlan ? parseInt(selectedPupil.plan_lessons, 10) : null;

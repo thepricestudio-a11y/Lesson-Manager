@@ -180,15 +180,21 @@
                 document.getElementById('windowLabel').textContent =
                     `Academic year ${fmtDate(academicStart)} – ${fmtDate(academicEnd)} • Scanning available slots from ${fmtDate(effectiveScanStart)} to ${fmtDate(academicEnd)}`;
 
-                const [pupilsRes, lessonsRes, periodsRes] = await Promise.all([
+                const [pupilsRes, customersRes, rulesRes, lessonsRes, periodsRes] = await Promise.all([
                     window.supabaseClient
                         .from('pupils')
-                        .select('pupil_id, pupil_name, plan_lessons, lesson_day, lesson_time, default_duration, customers(given_name, family_name)')
+                        .select('pupil_id, pupil_name, customer, plan_lessons, lesson_day, lesson_time, default_duration')
                         .not('plan_lessons', 'is', null)
                         .order('pupil_name'),
                     window.supabaseClient
+                        .from('customers')
+                        .select('id, given_name, family_name'),
+                    window.supabaseClient
+                        .from('attendance_rules')
+                        .select('id, bill'),
+                    window.supabaseClient
                         .from('lessons')
-                        .select('pupil_id, created_at, attendance_rules(bill)')
+                        .select('pupil_id, created_at, attendance')
                         .gte('created_at', academicStart.toISOString()),
                     window.supabaseClient
                         .from('unavailable_periods')
@@ -198,17 +204,30 @@
                 ]);
 
                 if (pupilsRes.error) throw pupilsRes.error;
+                if (customersRes.error) throw customersRes.error;
+                if (rulesRes.error) throw rulesRes.error;
                 if (lessonsRes.error) throw lessonsRes.error;
                 if (periodsRes.error) throw periodsRes.error;
 
                 const pupils = pupilsRes.data || [];
+                const customers = customersRes.data || [];
+                const rules = rulesRes.data || [];
                 const lessons = lessonsRes.data || [];
                 const periods = periodsRes.data || [];
+
+                const customerMap = {};
+                customers.forEach(c => {
+                    customerMap[c.id] = [c.given_name, c.family_name].filter(Boolean).join(' ');
+                });
+
+                const billableRuleIds = new Set(
+                    rules.filter(r => r.bill === true).map(r => r.id)
+                );
 
                 // Count billable lessons taken since academicStart per pupil
                 const takenByPupil = {};
                 lessons.forEach(l => {
-                    if (l.attendance_rules && l.attendance_rules.bill === true) {
+                    if (billableRuleIds.has(l.attendance)) {
                         takenByPupil[l.pupil_id] = (takenByPupil[l.pupil_id] || 0) + 1;
                     }
                 });
@@ -220,9 +239,7 @@
                     const availableSlots = countAvailableSlots(p, effectiveScanStart, academicEnd, periods);
                     const buffer = availableSlots !== null ? availableSlots - needed : null;
 
-                    const parentName = p.customers
-                        ? [p.customers.given_name, p.customers.family_name].filter(Boolean).join(' ')
-                        : '';
+                    const parentName = p.customer ? (customerMap[p.customer] || '') : '';
 
                     const hasDay = p.lesson_day !== null && p.lesson_day !== undefined;
                     const dayLabel = hasDay ? DAY_NAMES[Number(p.lesson_day)] : '';
