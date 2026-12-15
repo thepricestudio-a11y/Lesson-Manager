@@ -1,0 +1,137 @@
+# Frontend Application Guide
+
+The frontend is a static multi-page web application served directly from the repository root via GitHub Pages. Every page uses vanilla HTML5, CSS custom properties, and ES2020+ JavaScript with `@supabase/supabase-js@2` loaded from jsDelivr.
+
+---
+
+## 1. Shared JavaScript Modules (`js/`)
+
+Every authenticated page loads three scripts in `<head>` in this order:
+1. `js/supabase-config.js`
+2. `js/bouncer.js` *(omitted on `index.html`)*
+3. `js/theme.js`
+
+### 1.1 `js/supabase-config.js`
+Initialises the shared Supabase client using the project URL and publishable (`anon`) key and attaches it to `window.supabaseClient` to avoid global variable collisions.
+
+### 1.2 `js/bouncer.js`
+Runs `checkAuth()` immediately upon script load:
+- Calls `window.supabaseClient.auth.getSession()`.
+- Redirects unauthenticated visitors to `index.html`.
+- *Maintenance note:* Avoid calling `logout()` in `bouncer.js` until `auth.signout()` is updated to `auth.signOut()` (uppercase `O`). `menu.html` calls `window.supabaseClient.auth.signOut()` directly.
+
+### 1.3 `js/theme.js` (`window.StudioTheme`)
+Provides flash-minimised per-teacher studio theming across all pages:
+- **Caching Strategy:** Checks `localStorage` under `studio_theme_v1_<auth_user_id>` first for instant application, then fetches the latest rows from `public.teacher_settings` and refreshes the cache. Falls back to the `tuxedo_woodland` preset when logged out or unconfigured.
+- **CSS Custom Properties Driven:**
+  - `--tuxedo-black` (`theme_primary`)
+  - `--nature-green` (`theme_secondary`)
+  - `--wood` (`theme_accent`)
+  - `--bg` (`theme_bg`)
+  - `--text` (`theme_text`)
+  - `--font-heading` (`theme_font_heading`)
+  - `--font-body` (`theme_font_body`)
+- **Declarative DOM Hooks:**
+  - `[data-studio-name]`: Replaces element text with the teacher's `studio_name`.
+  - `[data-banner-emojis]`: Renders the page's fixed `data-functional-emoji` (e.g. `📝`, `💰`, `🗓️`) followed by `data-random-count` random picks from the teacher's personal emoji pool (`theme_emojis`).
+- **11 Built-In Theme Presets:** `tuxedo_woodland`, `carnegie_gold`, `swiss_bauhaus`, `bubblegum_lavender`, `vinyl_retro`, `royal_opera`, `cobalt_blueprint`, `espresso_parchment`, `mint_tangerine`, `pure_monochrome`, and `festive_holly`.
+- **Festive FX Engine:** Automatically activates when `festive_holly` (or `🎄` / `🎅` in `theme_emojis`) is active—adding candy-cane card borders, twinkling fairy lights, animated snowfall and flying sleighs (hidden in `@media print`), and a Web Audio API polyphonic *Jingle Bells* phrase player on button clicks with a persistent mute toggle (`localStorage.studio_christmas_muted`).
+
+---
+
+## 2. Page-by-Page Functional Reference
+
+### 2.1 `index.html` — Login
+- **Purpose:** Email/password authentication entry point.
+- **Behaviour:** Calls `window.supabaseClient.auth.signInWithPassword({ email, password })` and redirects to `menu.html` on success.
+
+### 2.2 `menu.html` — Studio Hub Main Menu
+- **Purpose:** Central navigation hub and sign-out control.
+- **Links Provided:**
+  1. `logger.html` — Log a Lesson
+  2. `billing.html` — Billing Dashboard
+  3. `edit-details.html` — Edit Customer and Pupil Details
+  4. `onboarding.html` — New Customer Onboarding
+  5. `availability.html` — Not Teaching Calendar
+  6. `plan-tracker.html` — Plan & Availability Tracker
+  7. `customize.html` — Customise Appearance
+  8. `admin-teachers.html` — Manage Teachers *(hidden by default; revealed only when `public.teachers` confirms `is_admin = true` and `is_active = true`)*
+
+### 2.3 `logger.html` — Lesson Logger
+The core daily operational workspace for teachers.
+- **Current / Next Slot Quick-Pick:** Scans all pupils with `lesson_day` and `lesson_time` set across a window from 15 minutes ago to 14 days ahead (excluding `unavailable_periods`). Displays a one-click button for the active lesson (with a 5-minute early grace period) or the next upcoming slot.
+- **Pupil Context Cards (on pupil selection):**
+  - **Recent Lessons:** Displays the 5 most recent rows from `public.lessons` (attendance, duration, PAYG badge, private notes/sent feedback or cancellation details, and Google Drive attachment link).
+  - **Associated Account Tile:** Queries `public.customer_balances` for the pupil's customer to show `Start | Incurred | Paid`, current balance owed/credit, and a shortcut to `statement.html?customerId=<uuid>`.
+  - **Plan & Availability Tile:** Shows normal weekly slot, billable lessons taken since **1 August** vs. `plan_lessons`, remaining available weekly slots up to the next **1 August** (excluding both `unavailable_periods` and recorded cancellation dates), and buffer status (`Short`, `Exact Fit`, `+1 Buffer`, or `+N Buffer`).
+- **Next Lesson & Unavailability Note Generator:**
+  - Computes future-dated cancellations on the pupil's record, `unavailable_periods` overlapping the pupil's weekly slot in the next 30 days, and the next unblocked lesson date/time.
+  - Calls Google Gemini (`generativelanguage.googleapis.com`, currently configured with `GEMINI_MODEL = 'gemini-4-hydrogen'`) using `gemini_api_key` from `teacher_settings` to draft a 1–2 sentence UK-formatted closing note.
+  - Falls back seamlessly to deterministic `buildFallbackNote()` text if the API key is absent or the request fails. Teachers can append the generated text into `#feedback` via **Copy to Feedback**.
+- **Attendance & PAYG Controls:**
+  - Selecting an attendance rule whose description includes `"present"` displays Location, Duration, Private Notes, Feedback, and File Upload fields; any other rule switches to Cancellation Date and Cancellation Details.
+  - The **Flag as PAYG (Trigger Nightly Charge)** checkbox is shown only when the selected `attendance_rules.bill === true` and resets to `false` for non-billable attendance types.
+- **Save Pipeline (`saveLesson()`):**
+  1. If present and a file is selected, base64-encodes the file and `POST`s it to the Lesson File Upload Google Apps Script web app to obtain a Drive `file_upload` URL.
+  2. Inserts the row into `public.lessons` (where Postgres trigger `calculate_lesson_fee()` computes and returns `lesson_fee`).
+  3. Dispatches emails through EmailJS (`@emailjs/browser@4`) with `from_name = studio_name` and `reply_to = reply_to_email`:
+     - Sends lesson feedback/attachment link to `pupil.email` when present and content/file exists.
+     - When `payg = true`, appends an `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
+
+### 2.4 `billing.html` — Billing Dashboard
+- **Purpose:** Studio-wide overview of customer balances and GoCardless linkage health.
+- **Behaviour:**
+  - Queries `customer_balances`, `customers`, and `pupils` in parallel.
+  - Filters to active accounts (accounts that have at least one pupil or a non-zero `current_balance_owed`).
+  - Renders a top warning banner listing any active customers missing a `gocardless_id` (`No GC Profile`) so the teacher can ensure they complete Direct Debit registration.
+  - Lists every active account ordered from highest amount owed to highest credit, linking each to `statement.html?customerId=<uuid>`.
+
+### 2.5 `statement.html` — Customer Statement of Account
+- **Purpose:** Print-optimised (`@media print`) chronological ledger for a single customer (`?customerId=<uuid>`).
+- **Behaviour:**
+  - Combines `customers.starting_balance` (if non-zero, rendered as `Opening Balance`), all `lessons` across the customer's `pupils` (highlighting `Missed` lessons with a badge), and all `payments` linked via `mandates` with status in `['pending_submission', 'submitted', 'confirmed', 'paid_out']` (net of `amount_refunded`, labelling `pending_submission`/`submitted` as `Payment (Pending)`).
+  - Sorts chronologically and computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green).
+
+### 2.6 `onboarding.html` — Customer & Student Onboarding
+- **Purpose:** Enrols either a brand-new parent/biller (`public.customers`) or adds sibling students under an existing customer, creating one or more `public.pupils` rows in a single submission.
+- **Fields Captured:**
+  - *New Customer:* First Name, Last Name, Email (used for future GoCardless email matching), Phone Number, Starting Balance (£).
+  - *Per Student:* Name, Email (defaults to parent's email if left blank), Default Location, Default Duration (mins), Normal Lesson Day (`0–6`), Normal Lesson Time, and Lessons in Payment Plan (`plan_lessons`).
+
+### 2.7 `edit-details.html` — Edit Customer & Pupil Details
+- **Purpose:** Updates an existing `public.customers` record (including manual override of `gocardless_id`, e.g. `CU...`) alongside all associated `public.pupils` records (name, email, default location, duration, normal day/time, and `plan_lessons`).
+
+### 2.8 `availability.html` — Not Teaching Calendar
+- **Purpose:** Manages upcoming teacher holidays and unavailable blocks synced two-way with Google Calendar.
+- **Behaviour:**
+  - Reads upcoming rows (`end_at >= startOfToday`) from `public.unavailable_periods`.
+  - Supports both **All-Day** inclusive date ranges (stored in ISO UTC with exclusive `end_at` = midnight after the end date) and **Timed** blocks.
+  - Fetches `calendar_api_secret` from `public.teacher_settings` and `POST`s `{ action: 'create' | 'update' | 'delete', google_event_id, title, start_at, end_at, is_all_day, secret }` (`Content-Type: text/plain;charset=utf-8` to avoid Apps Script CORS preflight failures) to the Calendar Bridge Google Apps Script web app, which updates Google Calendar and `public.unavailable_periods`.
+
+### 2.9 `plan-tracker.html` — Payment Plan vs. Availability Tracker
+- **Purpose:** Audits whether every pupil on an annual payment plan (`plan_lessons IS NOT NULL`) has enough remaining teaching weeks before the end of the academic year.
+- **Academic Year Window:** Runs from **1 August** to **1 August** (`getAcademicYearBounds()`).
+- **Calculation:**
+  - `Taken`: Number of lessons for the pupil with `created_at >= academicStart` whose `attendance_rules.bill === true`.
+  - `Needed`: $\max(0, \text{plan\_lessons} - \text{Taken})$.
+  - `Available Slots`: Count of future occurrences of `(lesson_day, lesson_time, default_duration)` from **tomorrow (`00:00`)** up to **1 August (`00:00`)** that do not overlap any `public.unavailable_periods`.
+  - `Buffer`: $\text{Available Slots} - \text{Needed}$.
+- **Sorting & Filtering:** Sorts most urgent pupils first (negative buffers / shortfalls at the top, followed by `0` or `+1` tight buffers, then comfortable buffers, then incomplete day/time slots), with filter pills for `All Plan Pupils`, `Shortfalls & Tight`, and `Missing Day/Time`.
+
+### 2.10 `customize.html` — Studio Customisation
+- **Purpose:** Live-preview theme and studio identity editor.
+- **Behaviour:** Lets each teacher pick from the 11 presets, customise studio name, 5 colour pickers, heading/body Google Fonts, 2–6 personal banner emojis, and `reply_to_email`. Upserts changes to `public.teacher_settings` (`onConflict: 'teacher_id,key'`) and updates `localStorage`.
+
+### 2.11 `admin-teachers.html` — Teacher Onboarding (Admin Only)
+- **Purpose:** Allows studio administrators (`is_admin = true` and `is_active = true`) to view all teacher accounts and create new teacher logins.
+- **Behaviour:** Invokes the `admin-create-teacher` Supabase Edge Function with the admin's Bearer JWT and displays any auto-generated temporary password once for secure sharing.
+
+### 2.12 `receipts.html` — Receipt Scanner & Categoriser
+- **Purpose:** Expense receipt upload and AI extraction tool *(currently accessed directly via `/receipts.html`, not linked on `menu.html`)*.
+- **Behaviour:**
+  1. On load, sends a `GET` request to the `Expenses` Google Apps Script web app to populate the live list of available Gemini models (defaulting to `models/gemini-1.5-flash`).
+  2. Encodes the chosen receipt image or PDF as base64 and `POST`s `{ filename, mimeType, base64, model }` to the Apps Script web app, which uploads the file to Google Drive and returns `{ url, extracted: { merchant_name, total_amount, category, expense_date, notes } }`.
+  3. Displays an editable review form before inserting the confirmed record into `public.receipts`.
+
+### 2.13 `students.html` — Student Directory (Placeholder)
+- **Purpose:** Authenticated stub page (`"Directory coming soon."`) reserved for a future student directory view.
