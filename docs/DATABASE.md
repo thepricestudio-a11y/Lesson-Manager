@@ -32,7 +32,6 @@ erDiagram
     TEACHERS ||--o{ MANDATES : "teacher_id"
     TEACHERS ||--o{ PAYMENTS : "teacher_id"
     TEACHERS ||--o{ UNAVAILABLE_PERIODS : "teacher_id"
-    TEACHERS ||--o{ RECEIPTS : "teacher_id"
 
     CUSTOMERS ||--o{ PUPILS : "(teacher_id, customer)"
     CUSTOMERS ||--o{ MANDATES : "customer"
@@ -50,7 +49,7 @@ erDiagram
 
 ## 3. Public Schema Tables
 
-All 14 tables in `public` have **Row-Level Security (`RLS`) enabled**.
+All 12 tables in `public` have **Row-Level Security (`RLS`) enabled**.
 
 ### 3.1 `public.teachers`
 Stores one profile row per studio teacher linked to `auth.users`.
@@ -220,26 +219,11 @@ GoCardless payments synced by `sync_payments.py`.
 | `created_at` | `timestamptz` | No | `now()` | Record creation timestamp. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
-### 3.13 `public.receipts`
-Business expense records created via `receipts.html` after Gemini OCR extraction.
-
-| Column | Type | Nullable | Default | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `uuid` | No | `gen_random_uuid()` | Primary key. |
-| `created_at` | `timestamptz` | No | `timezone('utc', now())` | Creation timestamp. |
-| `merchant_name` | `text` | Yes | `NULL` | Extracted/edited merchant name. |
-| `total_amount` | `numeric` | Yes | `NULL` | Total receipt amount (£). |
-| `category` | `text` | Yes | `NULL` | Expense category (`Studio Equipment`, `Utilities`, `Travel`, `Software & Subscriptions`, `Marketing`, `Office Supplies`, `Other`). |
-| `expense_date` | `date` | Yes | `NULL` | Receipt date. |
-| `notes` | `text` | Yes | `NULL` | Summary / notes. |
-| `file_url` | `text` | Yes | `NULL` | Google Drive URL of the uploaded receipt image/PDF. |
-| `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
-
 ---
 
 ## 4. SQL Views
 
-Both views are configured with **`security_invoker = true`**, ensuring underlying table RLS policies apply to the querying authenticated teacher.
+Configured with **`security_invoker = true`**, ensuring underlying table RLS policies apply to the querying authenticated teacher.
 
 ### 4.1 `public.customer_balances`
 Used by `billing.html` and `logger.html` to display real-time account balances.
@@ -249,9 +233,6 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
   $$\text{current\_balance\_owed} = \text{starting\_balance} + \sum \text{lessons.lesson\_fee} - \sum (\text{payments.amount} - \text{payments.amount\_refunded})$$
 - **Included Payment Statuses:** Only payments joined through `mandates` with `status IN ('pending_submission', 'submitted', 'confirmed', 'paid_out')` reduce the balance owed (matching `VALID_PAYMENT_STATUSES` in `statement.html`).
 - **Sign Convention:** Positive `current_balance_owed` = customer owes money; negative = customer is in credit; `0` = settled.
-
-### 4.2 `public.vw_pupil_defaults`
-Convenience view joining `public.pupils` with `public.locations` (`pupil_name`, `default_location`, `default_duration`).
 
 ---
 
@@ -278,7 +259,7 @@ Convenience view joining `public.pupils` with `public.locations` (`pupil_name`, 
 | `teachers` | `teachers_admin_select_all` | `SELECT` | `authenticated` | `(auth_user_id = auth.uid()) OR is_current_user_admin()` |
 | `teachers` | `teachers_update_own` | `UPDATE` | `authenticated` | `auth_user_id = auth.uid()` (guarded by `trg_guard_teacher_privileged_fields`) |
 | `teacher_settings` | `teacher_settings_all_own` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
-| `attendance_rules`, `billing_rates`, `customers`, `lessons`, `locations`, `mandates`, `payments`, `pupils`, `receipts`, `unavailable_periods` | `<table_name>_tenant_isolation` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
+| `attendance_rules`, `billing_rates`, `customers`, `lessons`, `locations`, `mandates`, `payments`, `pupils`, `unavailable_periods` | `<table_name>_tenant_isolation` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
 
 ---
 

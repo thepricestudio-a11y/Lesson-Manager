@@ -11,8 +11,8 @@ This document describes the end-to-end architecture, multi-tenant security model
 3. **Server-Side Fee Integrity:** Lesson fees (`public.lessons.lesson_fee`) are never trusted from the client; they are computed automatically by the `calculate_lesson_fee()` `BEFORE INSERT OR UPDATE` trigger on `public.lessons` using `attendance_rules` and effective-dated `billing_rates`.
 4. **Serverless Glue & Scheduled Batch Jobs:** Privileged or scheduled operations run outside the browser across three runtimes:
    - **Supabase Edge Functions** (`admin-create-teacher`) for privileged Supabase Auth admin operations.
-   - **GitHub Actions** (`schedule.yml`, `supabasebackup.yaml`) for nightly GoCardless synchronisation, PAYG Direct Debit charging, and on-demand SQL dumps.
-   - **Google Apps Script Web Apps & Triggers** for Google Drive file uploads, Google Calendar synchronisation, receipt OCR via Gemini, and nightly Google Sheets table snapshots.
+   - **GitHub Actions** (`schedule.yml`) for nightly GoCardless synchronisation and PAYG Direct Debit charging.
+   - **Google Apps Script Web Apps & Triggers** for Google Drive file uploads, Google Calendar synchronisation, and nightly Google Sheets table snapshots.
 
 ---
 
@@ -20,15 +20,13 @@ This document describes the end-to-end architecture, multi-tenant security model
 
 | Layer | Component | Hosting / Runtime | Responsibility |
 | :--- | :--- | :--- | :--- |
-| **Frontend** | 13 `.html` pages + `js/*.js` | GitHub Pages (`https://thepricestudio-a11y.github.io/Lesson-Manager/`) | Teacher UI for lesson logging, customer/pupil management, billing, statements, plan tracking, calendar availability, receipts, branding, and teacher admin. |
-| **Auth & DB** | Supabase (`rjlldqbqkmbgluoafapz`) | Supabase Managed Postgres 17 (`eu-central-1`) | Email/password authentication, 14 `public` tables, 2 `security_invoker` views, triggers, and RLS tenant isolation. |
+| **Frontend** | 11 `.html` pages + `js/*.js` | GitHub Pages (`https://thepricestudio-a11y.github.io/Lesson-Manager/`) | Teacher UI for lesson logging, customer/pupil management, billing, statements, plan tracking, calendar availability, branding, and teacher admin. |
+| **Auth & DB** | Supabase (`rjlldqbqkmbgluoafapz`) | Supabase Managed Postgres 17 (`eu-central-1`) | Email/password authentication, 12 `public` tables, 1 `security_invoker` view (`customer_balances`), triggers, and RLS tenant isolation. |
 | **Edge Function** | `admin-create-teacher` | Supabase Edge Functions (Deno) | Verifies caller is an active admin teacher and provisions new confirmed Auth users (triggering automatic teacher profile & defaults seeding). |
 | **Payments Batch** | `sync_payments.py` (`schedule.yml`) | GitHub Actions (`ubuntu-latest`, Python 3.10) | Runs daily at `02:00 UTC` (or manually) to sync GoCardless customers, mandates, and payments, and initiate PAYG charges. |
-| **DB Backup (SQL)** | `supabasebackup.yaml` | GitHub Actions (`ubuntu-latest`, `pg_dump`) | Manual workflow producing a full `supabase_backup.sql` artifact retained for 30 days. |
 | **DB Backup (Sheets)** | Nightly Sheets Backup | Google Apps Script + Google Drive | Runs daily at `00:30 UTC` to snapshot 9 core Supabase tables into `LessonManager Backups` in Google Drive. |
 | **Drive Upload Bridge** | Lesson File Upload Web App | Google Apps Script (`script.google.com`) | Accepts base64 lesson attachments from `logger.html`, stores them in Google Drive, and returns a shareable URL. |
 | **Calendar Bridge** | Calendar Sync Web App | Google Apps Script (`script.google.com`) | Authenticated with `calendar_api_secret`; creates, updates, and deletes "Not Teaching" events in Google Calendar and syncs `public.unavailable_periods`. |
-| **Receipt OCR Bridge** | `Expenses` Web App | Google Apps Script (`script.google.com`) | Lists available Gemini models, uploads receipt images/PDFs to Google Drive, and extracts structured expense metadata. |
 | **Client APIs** | EmailJS & Google Gemini API | Browser `fetch` / SDK calls from `logger.html` | Drafts schedule-aware next-lesson notes (Gemini) and delivers lesson feedback & PAYG notifications (EmailJS). |
 
 ---
@@ -141,7 +139,5 @@ sequenceDiagram
 Keep these current system characteristics in mind during maintenance and feature work:
 
 1. **Single-Teacher Scope in `sync_payments.py`:** While the database and frontend are fully multi-tenant, `sync_payments.py` currently syncs a single GoCardless merchant account against a single `TEACHER_EMAIL` (defaulting to the primary studio account if `TEACHER_EMAIL` is not overridden in environment variables). Supporting GoCardless across multiple independent teachers will require per-teacher GoCardless tokens and iterating across configured teachers.
-2. **Nightly Google Sheets Backup Table Coverage:** The `00:30 UTC` Google Drive spreadsheet backup currently exports 9 tables (`lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, `receipts`). Newer multi-tenant/calendar tables (`teachers`, `teacher_settings`, `app_settings`, `unavailable_periods`) are covered by the manual `pg_dump` workflow (`supabasebackup.yaml`) rather than the Sheets snapshot.
-3. **Unlinked Pages (`receipts.html` and `students.html`):** `receipts.html` is functional via direct URL (`/receipts.html`) but does not yet have a navigation button on `menu.html`. `students.html` is currently a placeholder ("Directory coming soon.").
-4. **`bouncer.js` `logout()` Helper Case:** `js/bouncer.js` defines a global `logout()` function calling `window.supabaseClient.auth.signout()` (lowercase `o`), whereas the Supabase JS v2 method is `signOut()`. `menu.html` calls `window.supabaseClient.auth.signOut()` inline directly so logout from the menu works as expected, but pages should not call `bouncer.js`'s `logout()` without fixing the casing first.
-5. **Client-Accessible Integration Secrets in `teacher_settings`:** `gemini_api_key` and `calendar_api_secret` are stored in `public.teacher_settings` so the logged-in teacher's browser can read them under RLS (`teacher_id = current_teacher_id()`) when calling Gemini (`logger.html`) and the Calendar Apps Script (`availability.html`). `public.app_settings` is locked down via `app_settings_no_direct_access` (`USING (false)`).
+2. **Nightly Google Sheets Backup Table Coverage:** The `00:30 UTC` Google Drive spreadsheet backup currently exports 9 tables (`lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, `receipts`). Newer multi-tenant/calendar tables (`teachers`, `teacher_settings`, `app_settings`, `unavailable_periods`) are not yet included in the Sheets snapshot.
+3. **Client-Accessible Integration Secrets in `teacher_settings`:** `gemini_api_key` and `calendar_api_secret` are stored in `public.teacher_settings` so the logged-in teacher's browser can read them under RLS (`teacher_id = current_teacher_id()`) when calling Gemini (`logger.html`) and the Calendar Apps Script (`availability.html`). `public.app_settings` is locked down via `app_settings_no_direct_access` (`USING (false)`).

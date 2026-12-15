@@ -11,10 +11,8 @@ This document covers all scheduled workflows, third-party bridges, Google Drive 
 | **00:30 UTC Daily** | Nightly Google Sheets Snapshot | Google Apps Script Time Trigger | Exports 9 Supabase tables into a new dated Google Sheet in Drive folder `LessonManager Backups`. |
 | **02:00 UTC Daily** (+ Manual) | `Sync GoCardless Payments` (`.github/workflows/schedule.yml`) | GitHub Actions (`sync_payments.py`) | Syncs GoCardless customers, mandates, and payments into Supabase; charges unprocessed `payg = true` lessons. |
 | **On Push to `main`** | `pages-build-deployment` | GitHub Actions (GitHub Pages) | Publishes static frontend to `https://thepricestudio-a11y.github.io/Lesson-Manager/`. |
-| **Manual (`workflow_dispatch`)** | `Manual Supabase Backup` (`.github/workflows/supabasebackup.yaml`) | GitHub Actions (`pg_dump`) | Produces full SQL dump (`supabase_backup.sql`) saved as a 30-day GitHub Actions artifact. |
 | **On User Action** | Lesson Attachment Upload | Google Apps Script Web App | Saves base64 attachment from `logger.html` into Google Drive and returns link. |
 | **On User Action** | Calendar Availability Sync | Google Apps Script Web App | Creates/updates/deletes Google Calendar "Not Teaching" events and updates `public.unavailable_periods`. |
-| **On User Action** | Receipt Upload & Gemini OCR | Google Apps Script Web App (`Expenses`) | Uploads receipt to Google Drive and extracts structured expense fields via Gemini API. |
 | **On Admin Action** | Teacher Provisioning | Supabase Edge Function (`admin-create-teacher`) | Creates confirmed Auth user and triggers automatic seeding of teacher profile & defaults. |
 
 ---
@@ -35,10 +33,10 @@ Triggered by `.github/workflows/schedule.yml` daily at `02:00 UTC` (or manually 
    - Upserts `gocardless_id` (and `phone_number` / `company_name` if present in GoCardless) onto matched Supabase rows.
    - `AUTO_INSERT_NEW_CUSTOMERS` is set to `False` by default: unmatched GoCardless customers are logged as warnings rather than auto-created, because studio onboarding begins in `onboarding.html`.
 3. **Step 2 — Sync Mandates:**
-   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts into `public.mandates`.
+   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts matched mandates into `public.mandates`. Mandates whose customer does not exist in `public.customers` are skipped so deleted or unmatched GoCardless accounts do not create orphaned mandates.
 4. **Step 3 — Sync Payments:**
    - Fetches GoCardless payments with `charge_date[gte] = '2026-08-01'`.
-   - Converts minor units (pence) to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`) and upserts into `public.payments`.
+   - Skips any payment whose mandate was not synced in Step 2, converts minor units (pence) to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`), and upserts into `public.payments`.
 5. **Step 4 — Nightly PAYG Sweep:**
    - Queries `public.lessons` where `teacher_id = TEACHER_ID`, `payg = true`, and `payg_status IS NULL`.
    - Resolves `pupil_id` → `customers.id` → active GoCardless mandate (`mandates.status = 'active'`).
@@ -62,7 +60,6 @@ Because Google Apps Script source code lives in `script.google.com` rather than 
 - **Apps Script Projects in Drive:**
   - `Lesson Logger App` — Studio automation script project (calendar / logger helpers).
   - `New Lesson Diary file upload` — Drive file upload endpoint for lesson attachments.
-  - `Expenses` — Receipt Drive uploader and Gemini OCR model/extraction endpoint.
 - **Key Drive Folders:**
   - `LessonManager Backups` — Stores daily `00:30 UTC` backup spreadsheets (`Lesson Manager Backup - YYYY-MM-DD 00:30`).
   - `Lesson_Uploads` (and Drive root) — Stores timestamp-prefixed uploaded lesson files (`<epoch_ms>_<filename>.pdf`).
@@ -88,23 +85,6 @@ Because Google Apps Script source code lives in `script.google.com` rather than 
   ```
 - **Response:** `{ "ok": true }` (or `{ "error": "<message>" }`), after mutating Google Calendar and syncing `public.unavailable_periods`.
 
-#### C. Receipt OCR Bridge (`GOOGLE_SCRIPT_URL` in `receipts.html`)
-- **Model List (`GET`):** Returns `{ "success": true, "models": ["models/gemini-1.5-flash", ...] }`.
-- **Scan & Upload (`POST`):** Accepts `{ "filename", "mimeType", "base64", "model" }` and returns:
-  ```json
-  {
-    "success": true,
-    "url": "https://drive.google.com/...",
-    "extracted": {
-      "merchant_name": "...",
-      "total_amount": 12.99,
-      "category": "Studio Equipment",
-      "expense_date": "2026-12-15",
-      "notes": "..."
-    }
-  }
-  ```
-
 ---
 
 ## 4. Secrets & Configuration Matrix
@@ -116,7 +96,6 @@ Never commit secret values to this public repository.
 | `GOCARDLESS_TOKEN` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Live GoCardless Pro API access token (read customers/mandates/payments + create PAYG payments). |
 | `SUPABASE_URL` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase project REST URL (`https://rjlldqbqkmbgluoafapz.supabase.co`). |
 | `SUPABASE_KEY` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase **service-role** key (bypasses RLS for unattended nightly batch sync). |
-| `SUPABASE_DB_URL` | GitHub Actions Repository Secret | `supabasebackup.yaml` | Direct Postgres connection URI used by `pg_dump`. |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Function Env (Auto) | `admin-create-teacher` | Built-in Edge Function env var used to call `auth.admin.createUser()`. |
 | `gemini_api_key` | `public.teacher_settings` (per teacher) | `logger.html` | Authenticates browser calls to Gemini for next-lesson closing note generation. |
 | `calendar_api_secret` | `public.teacher_settings` (per teacher) | `availability.html` | Shared secret verified by the Calendar Bridge Apps Script web app. |
@@ -128,12 +107,8 @@ Never commit secret values to this public repository.
 ## 5. Backup & Operational Runbooks
 
 ### 5.1 Database Backups
-Two complementary backup mechanisms protect studio data:
-1. **Automated Nightly Sheets Snapshot (`00:30 UTC`):** Exports `lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, and `receipts` into individual tabs in `LessonManager Backups` on Google Drive for quick human inspection or spreadsheet recovery.
-2. **Full SQL Schema & Data Dump (Manual GitHub Action):**
-   - Go to **GitHub → Actions → Manual Supabase Backup → Run workflow**.
-   - Download the `supabase-manual-backup` artifact (`supabase_backup.sql`), which contains full DDL and data across all schemas dumped via `pg_dump --clean --if-exists --quote-all-identifiers`.
-   - Run this before applying any destructive database migration or schema refactor.
+- **Automated Nightly Sheets Snapshot (`00:30 UTC`):** Exports `lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, and `receipts` into individual tabs in `LessonManager Backups` on Google Drive for quick human inspection or spreadsheet recovery.
+- **Supabase Platform Backups:** Use Supabase's dashboard backups or run `pg_dump` before applying any destructive database migration or schema refactor.
 
 ### 5.2 Provisioning a New Teacher
 1. Log in as an admin teacher (`is_admin = true`) and open **Manage Teachers** (`admin-teachers.html`).
