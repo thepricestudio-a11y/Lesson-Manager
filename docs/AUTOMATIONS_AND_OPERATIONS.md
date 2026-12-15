@@ -33,10 +33,10 @@ Triggered by `.github/workflows/schedule.yml` daily at `02:00 UTC` (or manually 
    - Upserts `gocardless_id` (and `phone_number` / `company_name` if present in GoCardless) onto matched Supabase rows.
    - `AUTO_INSERT_NEW_CUSTOMERS` is set to `False` by default: unmatched GoCardless customers are logged as warnings rather than auto-created, because studio onboarding begins in `onboarding.html`.
 3. **Step 2 — Sync Mandates:**
-   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts into `public.mandates`.
+   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts matched mandates into `public.mandates`. Mandates whose customer does not exist in `public.customers` are skipped so deleted or unmatched GoCardless accounts do not create orphaned mandates.
 4. **Step 3 — Sync Payments:**
    - Fetches GoCardless payments with `charge_date[gte] = '2026-08-01'`.
-   - Converts minor units (pence) to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`) and upserts into `public.payments`.
+   - Skips any payment whose mandate was not synced in Step 2, converts minor units (pence) to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`), and upserts into `public.payments`.
 5. **Step 4 — Nightly PAYG Sweep:**
    - Queries `public.lessons` where `teacher_id = TEACHER_ID`, `payg = true`, and `payg_status IS NULL`.
    - Resolves `pupil_id` → `customers.id` → active GoCardless mandate (`mandates.status = 'active'`).

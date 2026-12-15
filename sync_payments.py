@@ -142,12 +142,15 @@ gc_id_to_uuid = {
 
 mandate_to_sb_customer = {}
 mandates_to_upsert = []
+skipped_mandates = 0
 for m in mandates:
     gc_customer_id = getattr(m.links, "customer", None) if getattr(m, "links", None) else None
     sb_customer_uuid = gc_id_to_uuid.get(gc_customer_id.strip()) if gc_customer_id else None
-    if sb_customer_uuid:
-        mandate_to_sb_customer[m.id] = sb_customer_uuid
+    if not sb_customer_uuid:
+        skipped_mandates += 1
+        continue
 
+    mandate_to_sb_customer[m.id] = sb_customer_uuid
     mandates_to_upsert.append({
         "id": m.id,
         "created_at": m.created_at,
@@ -159,7 +162,9 @@ for m in mandates:
 
 if mandates_to_upsert:
     supabase.table("mandates").upsert(mandates_to_upsert).execute()
-    print(f"Successfully synced {len(mandates_to_upsert)} mandates.")
+    print(f"Successfully synced {len(mandates_to_upsert)} mandates (skipped {skipped_mandates} unmatched).")
+elif skipped_mandates:
+    print(f"Skipped {skipped_mandates} unmatched mandates.")
 
 # ==========================================
 # STEP 3: SYNC PAYMENTS (Children of Mandates)
@@ -171,8 +176,12 @@ payments = gc_client.payments.all(
 )
 
 records_to_insert = []
+skipped_payments = 0
 for p in payments:
     mandate_id = getattr(p.links, "mandate", None) if getattr(p, "links", None) else None
+    if not mandate_id or mandate_id not in mandate_to_sb_customer:
+        skipped_payments += 1
+        continue
     records_to_insert.append({
         "id": p.id,
         "created_at": p.created_at,
@@ -191,7 +200,9 @@ for p in payments:
 
 if records_to_insert:
     supabase.table("payments").upsert(records_to_insert).execute()
-    print(f"Successfully synced {len(records_to_insert)} payments.")
+    print(f"Successfully synced {len(records_to_insert)} payments (skipped {skipped_payments} unmatched).")
+elif skipped_payments:
+    print(f"Skipped {skipped_payments} unmatched payments.")
 
 # ==========================================
 # STEP 4: PROCESS NIGHTLY PAYG LESSONS

@@ -32,7 +32,6 @@ erDiagram
     TEACHERS ||--o{ MANDATES : "teacher_id"
     TEACHERS ||--o{ PAYMENTS : "teacher_id"
     TEACHERS ||--o{ UNAVAILABLE_PERIODS : "teacher_id"
-    TEACHERS ||--o{ RECEIPTS : "teacher_id"
 
     CUSTOMERS ||--o{ PUPILS : "(teacher_id, customer)"
     CUSTOMERS ||--o{ MANDATES : "customer"
@@ -50,7 +49,7 @@ erDiagram
 
 ## 3. Public Schema Tables
 
-All 14 tables in `public` have **Row-Level Security (`RLS`) enabled**.
+All 12 tables in `public` have **Row-Level Security (`RLS`) enabled**.
 
 ### 3.1 `public.teachers`
 Stores one profile row per studio teacher linked to `auth.users`.
@@ -220,21 +219,6 @@ GoCardless payments synced by `sync_payments.py`.
 | `created_at` | `timestamptz` | No | `now()` | Record creation timestamp. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
-### 3.13 `public.receipts`
-Legacy/unused expense table (0 rows). The frontend `receipts.html` page has been retired, but the table is currently retained in Supabase because the nightly `00:30 UTC` Google Sheets backup script still exports a `receipts` tab.
-
-| Column | Type | Nullable | Default | Notes |
-| :--- | :--- | :--- | :--- | :--- |
-| `id` | `uuid` | No | `gen_random_uuid()` | Primary key. |
-| `created_at` | `timestamptz` | No | `timezone('utc', now())` | Creation timestamp. |
-| `merchant_name` | `text` | Yes | `NULL` | Extracted/edited merchant name. |
-| `total_amount` | `numeric` | Yes | `NULL` | Total receipt amount (£). |
-| `category` | `text` | Yes | `NULL` | Expense category (`Studio Equipment`, `Utilities`, `Travel`, `Software & Subscriptions`, `Marketing`, `Office Supplies`, `Other`). |
-| `expense_date` | `date` | Yes | `NULL` | Receipt date. |
-| `notes` | `text` | Yes | `NULL` | Summary / notes. |
-| `file_url` | `text` | Yes | `NULL` | Google Drive URL of the uploaded receipt image/PDF. |
-| `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
-
 ---
 
 ## 4. SQL Views
@@ -275,7 +259,7 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
 | `teachers` | `teachers_admin_select_all` | `SELECT` | `authenticated` | `(auth_user_id = auth.uid()) OR is_current_user_admin()` |
 | `teachers` | `teachers_update_own` | `UPDATE` | `authenticated` | `auth_user_id = auth.uid()` (guarded by `trg_guard_teacher_privileged_fields`) |
 | `teacher_settings` | `teacher_settings_all_own` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
-| `attendance_rules`, `billing_rates`, `customers`, `lessons`, `locations`, `mandates`, `payments`, `pupils`, `receipts`, `unavailable_periods` | `<table_name>_tenant_isolation` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
+| `attendance_rules`, `billing_rates`, `customers`, `lessons`, `locations`, `mandates`, `payments`, `pupils`, `unavailable_periods` | `<table_name>_tenant_isolation` | `ALL` | `authenticated` | `teacher_id = current_teacher_id()` |
 
 ---
 

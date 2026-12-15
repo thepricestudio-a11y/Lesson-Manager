@@ -14,7 +14,7 @@ This repository maintains living technical and operational documentation in Mark
 | Document | Contents |
 | :--- | :--- |
 | **[Architecture Overview](docs/ARCHITECTURE.md)** | System topology, multi-tenant security model, end-to-end data flows, external service inventory, and current architectural constraints. |
-| **[Database & Backend Reference](docs/DATABASE.md)** | Entity-Relationship diagram, all 14 `public` tables, SQL views, Postgres functions & triggers, Row-Level Security (RLS) policies, and the `admin-create-teacher` Edge Function. |
+| **[Database & Backend Reference](docs/DATABASE.md)** | Entity-Relationship diagram, all 12 `public` tables, SQL view, Postgres functions & triggers, Row-Level Security (RLS) policies, and the `admin-create-teacher` Edge Function. |
 | **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared JS modules (`supabase-config.js`, `bouncer.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 11 HTML pages. |
 | **[Automations & Operations](docs/AUTOMATIONS_AND_OPERATIONS.md)** | Daily schedules, GoCardless sync & PAYG billing pipeline (`sync_payments.py`), Google Apps Script bridges, backup procedures, secrets inventory, and troubleshooting. |
 
@@ -31,7 +31,7 @@ flowchart TB
 
     subgraph Supabase["Supabase Project (Postgres 17 + Auth + Edge Functions)"]
         Auth["Supabase Auth (JWT Sessions)"]
-        DB[("Postgres DB (14 public tables + 1 view)<br/>Tenant RLS via current_teacher_id()")]
+        DB[("Postgres DB (12 public tables + 1 view)<br/>Tenant RLS via current_teacher_id()")]
         Triggers["DB Triggers (Lesson Fee Calc,<br/>Teacher Provisioning & Guardrails)"]
         EdgeFn["Edge Function: admin-create-teacher"]
     end
