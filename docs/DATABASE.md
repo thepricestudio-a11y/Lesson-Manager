@@ -13,7 +13,7 @@ This document specifies the complete Supabase Postgres database schema, SQL view
 | **Region** | `eu-central-1` |
 | **Postgres Engine** | PostgreSQL 17 (`17.11`) |
 | **Installed Extensions** | `plpgsql`, `pg_stat_statements`, `pgcrypto`, `supabase_vault`, `uuid-ossp` |
-| **Storage Buckets** | None (binary attachments and receipts are stored in Google Drive via Apps Script bridges) |
+| **Storage Buckets** | None (binary lesson attachments are stored in Google Drive via an Apps Script bridge) |
 
 ---
 

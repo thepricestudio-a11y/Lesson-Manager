@@ -8,7 +8,7 @@ This document covers all scheduled workflows, third-party bridges, Google Drive 
 
 | Schedule / Trigger | Process | Runtime | Primary Target(s) |
 | :--- | :--- | :--- | :--- |
-| **00:30 UTC Daily** | Nightly Google Sheets Snapshot | Google Apps Script Time Trigger | Exports 9 Supabase tables into a new dated Google Sheet in Drive folder `LessonManager Backups`. |
+| **00:30 UTC Daily** | Nightly Google Sheets Snapshot | Google Apps Script Time Trigger | Exports all 12 `public` Supabase tables into a new dated Google Sheet in Drive folder `LessonManager Backups`. |
 | **02:00 UTC Daily** (+ Manual) | `Sync GoCardless Payments` (`.github/workflows/schedule.yml`) | GitHub Actions (`sync_payments.py`) | Syncs GoCardless customers, mandates, and payments into Supabase; charges unprocessed `payg = true` lessons. |
 | **On Push to `main`** | `pages-build-deployment` | GitHub Actions (GitHub Pages) | Publishes static frontend to `https://thepricestudio-a11y.github.io/Lesson-Manager/`. |
 | **On User Action** | Lesson Attachment Upload | Google Apps Script Web App | Saves base64 attachment from `logger.html` into Google Drive and returns link. |
@@ -107,7 +107,7 @@ Never commit secret values to this public repository.
 ## 5. Backup & Operational Runbooks
 
 ### 5.1 Database Backups
-- **Automated Nightly Sheets Snapshot (`00:30 UTC`):** Exports `lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, and `receipts` into individual tabs in `LessonManager Backups` on Google Drive for quick human inspection or spreadsheet recovery.
+- **Automated Nightly Sheets Snapshot (`00:30 UTC`):** Exports all 12 `public` tables (`lessons`, `payments`, `mandates`, `customers`, `pupils`, `billing_rates`, `attendance_rules`, `locations`, `unavailable_periods`, `teachers`, `teacher_settings`, and `app_settings`) into individual tabs in `LessonManager Backups` on Google Drive for quick human inspection or spreadsheet recovery.
 - **Supabase Platform Backups:** Use Supabase's dashboard backups or run `pg_dump` before applying any destructive database migration or schema refactor.
 
 ### 5.2 Provisioning a New Teacher
