@@ -48,6 +48,8 @@ flowchart LR
 
 ## 4. Remaining Plan (Phases 4–7)
 
+> **Prerequisite — Interface Tidy-Up First:** Before starting Phase 4, the navigation and page layouts are being streamlined per the **[UI Tidy-Up & Redesign Roadmap](UI_REDESIGN_ROADMAP.md)** so new Phase 4–7 settings (Locations, Hourly Rates, Attendance Rules, Passwords, and Payment Connections) slot cleanly into the unified **⚙️ Studio** area without adding menu clutter.
+
 ### ⬜ Phase 4 — Teacher Self-Setup, Passwords & Core Studio Controls *(Next Up)*
 Unblocks a newly created independent teacher so they can configure their business and manage accounts without manual SQL edits.
 

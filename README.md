@@ -17,6 +17,7 @@ This repository maintains living technical and operational documentation in Mark
 | **[Database & Backend Reference](docs/DATABASE.md)** | Entity-Relationship diagram, all 12 `public` tables, SQL view, Postgres functions & triggers, Row-Level Security (RLS) policies, and the `admin-create-teacher` Edge Function. |
 | **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared JS modules (`supabase-config.js`, `bouncer.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 11 HTML pages. |
 | **[Automations & Operations](docs/AUTOMATIONS_AND_OPERATIONS.md)** | Daily schedules, GoCardless sync & PAYG billing pipeline (`sync_payments.py`), Google Apps Script bridges, backup procedures, secrets inventory, and troubleshooting. |
+| **[UI Tidy-Up & Redesign Roadmap](docs/UI_REDESIGN_ROADMAP.md)** | Confirmed tablet/desktop teaching workflows and 5-step plan to modernise navigation, side-by-side Lesson Logger, unified Families & Schedule screens, and shared `css/studio.css`. |
 | **[Multi-Teacher Migration Roadmap](docs/MULTI_TEACHER_ROADMAP.md)** | Current status (~55–60% complete) and phased implementation plan (Phases 4–7) for independent teachers, BACS/Cash payments, and per-teacher GoCardless accounts. |
 
 ---
@@ -92,7 +93,8 @@ Lesson-Manager/
 │   ├── AUTOMATIONS_AND_OPERATIONS.md # Cron pipelines, Apps Scripts, secrets & operations
 │   ├── DATABASE.md                # Full Postgres schema, views, triggers, RLS & Edge Functions
 │   ├── FRONTEND_GUIDE.md          # Shared JS modules & page-by-page functional specs
-│   └── MULTI_TEACHER_ROADMAP.md   # Phased plan & checklist for independent multi-teacher rollout
+│   ├── MULTI_TEACHER_ROADMAP.md   # Phased plan & checklist for independent multi-teacher rollout
+│   └── UI_REDESIGN_ROADMAP.md     # 5-step interface tidy-up & tablet/desktop workflow redesign plan
 ├── js/
 │   ├── supabase-config.js         # Initialises window.supabaseClient with project URL & publishable key
 │   ├── bouncer.js                 # Client-side auth guard redirecting unauthenticated users to index.html
