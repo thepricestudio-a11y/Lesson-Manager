@@ -1,6 +1,6 @@
 # Lesson Manager (Studio Hub)
 
-**Lesson Manager** (*Studio Hub*) is a multi-teacher music studio management web application for logging lessons, tracking annual payment-plan capacity against teaching availability, managing customer accounts and statements, automating GoCardless Direct Debit synchronisation and Pay-As-You-Go (PAYG) billing, scanning expense receipts, and sending AI-assisted lesson recap emails.
+**Lesson Manager** (*Studio Hub*) is a multi-teacher music studio management web application for logging lessons, tracking annual payment-plan capacity against teaching availability, managing customer accounts and statements, automating GoCardless Direct Debit synchronisation and Pay-As-You-Go (PAYG) billing, and sending AI-assisted lesson recap emails.
 
 - **Live Web App:** https://thepricestudio-a11y.github.io/Lesson-Manager/
 - **Repository:** https://github.com/thepricestudio-a11y/Lesson-Manager
@@ -15,8 +15,8 @@ This repository maintains living technical and operational documentation in Mark
 | :--- | :--- |
 | **[Architecture Overview](docs/ARCHITECTURE.md)** | System topology, multi-tenant security model, end-to-end data flows, external service inventory, and current architectural constraints. |
 | **[Database & Backend Reference](docs/DATABASE.md)** | Entity-Relationship diagram, all 14 `public` tables, SQL views, Postgres functions & triggers, Row-Level Security (RLS) policies, and the `admin-create-teacher` Edge Function. |
-| **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared JS modules (`supabase-config.js`, `bouncer.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 13 HTML pages. |
-| **[Automations & Operations](docs/AUTOMATIONS_AND_OPERATIONS.md)** | Daily schedules, GoCardless sync & PAYG billing pipeline (`sync_payments.py`), Google Apps Script bridges, backup/restore procedures, secrets inventory, and troubleshooting. |
+| **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared JS modules (`supabase-config.js`, `bouncer.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 11 HTML pages. |
+| **[Automations & Operations](docs/AUTOMATIONS_AND_OPERATIONS.md)** | Daily schedules, GoCardless sync & PAYG billing pipeline (`sync_payments.py`), Google Apps Script bridges, backup procedures, secrets inventory, and troubleshooting. |
 
 ---
 
@@ -25,7 +25,7 @@ This repository maintains living technical and operational documentation in Mark
 ```mermaid
 flowchart TB
     subgraph Client["Browser (GitHub Pages Static Web App)"]
-        Pages["HTML Pages (index, menu, logger, billing, statement,<br/>onboarding, edit-details, availability, plan-tracker,<br/>customize, receipts, admin-teachers, students)"]
+        Pages["HTML Pages (index, menu, logger, billing, statement,<br/>onboarding, edit-details, availability, plan-tracker,<br/>customize, admin-teachers)"]
         SharedJS["Shared JS (supabase-config.js, bouncer.js, theme.js)"]
     end
 
@@ -39,13 +39,11 @@ flowchart TB
     subgraph GitHub["GitHub Actions"]
         GHPages["pages-build-deployment<br/>(Deploy on push to main)"]
         GCSync["schedule.yml -> sync_payments.py<br/>(02:00 UTC Daily Sync & PAYG Sweep)"]
-        ManualDump["supabasebackup.yaml<br/>(Manual pg_dump Artifact)"]
     end
 
     subgraph Google["Google Workspace & Apps Script Bridges"]
         UploadGAS["Lesson File Upload Web App"]
         CalGAS["Calendar Sync Bridge Web App"]
-        ReceiptGAS["Expenses / Receipt OCR Web App"]
         NightlyBackup["Nightly 00:30 UTC Sheets Backup"]
         GDrive[("Google Drive & Sheets<br/>(Lesson_Uploads, LessonManager Backups)")]
         GCal[("Google Calendar<br/>(Not Teaching Events)")]
@@ -68,8 +66,6 @@ flowchart TB
     Pages -->|"Attachment Base64"| UploadGAS --> GDrive
     Pages -->|"calendar_api_secret"| CalGAS <--> GCal
     CalGAS --> DB
-    Pages -->|"Receipt Image/PDF"| ReceiptGAS --> GDrive
-    ReceiptGAS <--> Gemini
 
     Pages -->|"gemini_api_key"| Gemini
     Pages -->|"Lesson recaps & PAYG notices"| EmailJS
@@ -77,7 +73,6 @@ flowchart TB
     GHPages -->|"Publishes main"| Client
     GCSync <-->|"Customers, Mandates, Payments, PAYG Charges"| GoCardless
     GCSync <-->|"Service Role Key"| DB
-    ManualDump -->|"SUPABASE_DB_URL"| DB
     NightlyBackup -->|"00:30 UTC snapshot"| GDrive
     DB -.-> NightlyBackup
 ```
@@ -90,8 +85,7 @@ flowchart TB
 Lesson-Manager/
 ├── .github/
 │   └── workflows/
-│       ├── schedule.yml           # Daily 02:00 UTC GoCardless sync & PAYG charge sweep
-│       └── supabasebackup.yaml    # On-demand pg_dump SQL backup uploaded as Actions artifact
+│       └── schedule.yml           # Daily 02:00 UTC GoCardless sync & PAYG charge sweep
 ├── docs/
 │   ├── ARCHITECTURE.md            # System architecture, data flows & design notes
 │   ├── AUTOMATIONS_AND_OPERATIONS.md # Cron pipelines, Apps Scripts, secrets & operations
@@ -112,8 +106,6 @@ Lesson-Manager/
 ├── plan-tracker.html              # Academic-year (1 Aug – 1 Aug) payment plan vs. available teaching slot analyser
 ├── customize.html                 # Per-teacher studio branding, colours, fonts, banner emojis & reply-to email editor
 ├── admin-teachers.html            # Admin-only teacher account creation & directory (invokes admin-create-teacher)
-├── receipts.html                  # Expense receipt uploader & Gemini AI OCR categoriser (direct URL route)
-├── students.html                  # Placeholder student directory page
 ├── sync_payments.py               # Python script run by schedule.yml for GoCardless sync & nightly PAYG charges
 └── README.md                      # Project overview & documentation entry point
 ```
@@ -126,7 +118,7 @@ Lesson-Manager/
 2. **Lesson Logging & Parent Communication (`logger.html`):** Suggests the current or next scheduled pupil based on weekly `(lesson_day, lesson_time)` slots, displays recent history, live account balance, and remaining academic-year slot buffer, uploads attachments to Google Drive, calculates `lesson_fee` server-side via Postgres trigger, drafts a schedule-aware closing note with Gemini (with a deterministic local fallback), and emails feedback/PAYG notices via EmailJS.
 3. **Academic-Year Plan Tracking (`plan-tracker.html`):** Evaluates each plan pupil's billable lessons taken since **1 August** against `plan_lessons` and counts remaining non-blocked weekly slots until the next **1 August**, surfacing shortfalls or tight buffers (`0–1` spare slots).
 4. **GoCardless Direct Debit & Nightly PAYG Billing (`billing.html`, `statement.html`, `sync_payments.py`):** Matches GoCardless customers, mandates, and payments to Supabase accounts, computes live balances via the `customer_balances` SQL view, and automatically initiates one-off GoCardless Direct Debit charges overnight for lessons flagged `payg = true`.
-5. **Calendar Availability & Receipt Scanning (`availability.html`, `receipts.html`):** Bridges "Not Teaching" periods two-way with Google Calendar and extracts structured expense fields from uploaded receipts using Gemini OCR via Google Apps Script web apps.
+5. **Calendar Availability (`availability.html`):** Bridges "Not Teaching" periods two-way with Google Calendar via a Google Apps Script web app.
 
 ---
 

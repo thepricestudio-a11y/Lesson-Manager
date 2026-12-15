@@ -6,8 +6,3 @@ async function checkAuth() {
     }
 }
 checkAuth();
-
-async function logout() {
-    await window.supabaseClient.auth.signout();
-    window.location.href = 'index.html';
-}

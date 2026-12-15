@@ -18,7 +18,6 @@ Initialises the shared Supabase client using the project URL and publishable (`a
 Runs `checkAuth()` immediately upon script load:
 - Calls `window.supabaseClient.auth.getSession()`.
 - Redirects unauthenticated visitors to `index.html`.
-- *Maintenance note:* Avoid calling `logout()` in `bouncer.js` until `auth.signout()` is updated to `auth.signOut()` (uppercase `O`). `menu.html` calls `window.supabaseClient.auth.signOut()` directly.
 
 ### 1.3 `js/theme.js` (`window.StudioTheme`)
 Provides flash-minimised per-teacher studio theming across all pages:
@@ -125,13 +124,3 @@ The core daily operational workspace for teachers.
 ### 2.11 `admin-teachers.html` — Teacher Onboarding (Admin Only)
 - **Purpose:** Allows studio administrators (`is_admin = true` and `is_active = true`) to view all teacher accounts and create new teacher logins.
 - **Behaviour:** Invokes the `admin-create-teacher` Supabase Edge Function with the admin's Bearer JWT and displays any auto-generated temporary password once for secure sharing.
-
-### 2.12 `receipts.html` — Receipt Scanner & Categoriser
-- **Purpose:** Expense receipt upload and AI extraction tool *(currently accessed directly via `/receipts.html`, not linked on `menu.html`)*.
-- **Behaviour:**
-  1. On load, sends a `GET` request to the `Expenses` Google Apps Script web app to populate the live list of available Gemini models (defaulting to `models/gemini-1.5-flash`).
-  2. Encodes the chosen receipt image or PDF as base64 and `POST`s `{ filename, mimeType, base64, model }` to the Apps Script web app, which uploads the file to Google Drive and returns `{ url, extracted: { merchant_name, total_amount, category, expense_date, notes } }`.
-  3. Displays an editable review form before inserting the confirmed record into `public.receipts`.
-
-### 2.13 `students.html` — Student Directory (Placeholder)
-- **Purpose:** Authenticated stub page (`"Directory coming soon."`) reserved for a future student directory view.

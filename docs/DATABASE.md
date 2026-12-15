@@ -221,7 +221,7 @@ GoCardless payments synced by `sync_payments.py`.
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
 ### 3.13 `public.receipts`
-Business expense records created via `receipts.html` after Gemini OCR extraction.
+Legacy/unused expense table (0 rows). The frontend `receipts.html` page has been retired, but the table is currently retained in Supabase because the nightly `00:30 UTC` Google Sheets backup script still exports a `receipts` tab.
 
 | Column | Type | Nullable | Default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
