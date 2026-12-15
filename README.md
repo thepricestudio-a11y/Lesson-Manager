@@ -31,7 +31,7 @@ flowchart TB
 
     subgraph Supabase["Supabase Project (Postgres 17 + Auth + Edge Functions)"]
         Auth["Supabase Auth (JWT Sessions)"]
-        DB[("Postgres DB (14 public tables + 2 views)<br/>Tenant RLS via current_teacher_id()")]
+        DB[("Postgres DB (14 public tables + 1 view)<br/>Tenant RLS via current_teacher_id()")]
         Triggers["DB Triggers (Lesson Fee Calc,<br/>Teacher Provisioning & Guardrails)"]
         EdgeFn["Edge Function: admin-create-teacher"]
     end

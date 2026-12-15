@@ -21,7 +21,7 @@ This document describes the end-to-end architecture, multi-tenant security model
 | Layer | Component | Hosting / Runtime | Responsibility |
 | :--- | :--- | :--- | :--- |
 | **Frontend** | 11 `.html` pages + `js/*.js` | GitHub Pages (`https://thepricestudio-a11y.github.io/Lesson-Manager/`) | Teacher UI for lesson logging, customer/pupil management, billing, statements, plan tracking, calendar availability, branding, and teacher admin. |
-| **Auth & DB** | Supabase (`rjlldqbqkmbgluoafapz`) | Supabase Managed Postgres 17 (`eu-central-1`) | Email/password authentication, 14 `public` tables, 2 `security_invoker` views, triggers, and RLS tenant isolation. |
+| **Auth & DB** | Supabase (`rjlldqbqkmbgluoafapz`) | Supabase Managed Postgres 17 (`eu-central-1`) | Email/password authentication, 14 `public` tables, 1 `security_invoker` view (`customer_balances`), triggers, and RLS tenant isolation. |
 | **Edge Function** | `admin-create-teacher` | Supabase Edge Functions (Deno) | Verifies caller is an active admin teacher and provisions new confirmed Auth users (triggering automatic teacher profile & defaults seeding). |
 | **Payments Batch** | `sync_payments.py` (`schedule.yml`) | GitHub Actions (`ubuntu-latest`, Python 3.10) | Runs daily at `02:00 UTC` (or manually) to sync GoCardless customers, mandates, and payments, and initiate PAYG charges. |
 | **DB Backup (Sheets)** | Nightly Sheets Backup | Google Apps Script + Google Drive | Runs daily at `00:30 UTC` to snapshot 9 core Supabase tables into `LessonManager Backups` in Google Drive. |

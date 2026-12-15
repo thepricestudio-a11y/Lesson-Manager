@@ -239,7 +239,7 @@ Legacy/unused expense table (0 rows). The frontend `receipts.html` page has been
 
 ## 4. SQL Views
 
-Both views are configured with **`security_invoker = true`**, ensuring underlying table RLS policies apply to the querying authenticated teacher.
+Configured with **`security_invoker = true`**, ensuring underlying table RLS policies apply to the querying authenticated teacher.
 
 ### 4.1 `public.customer_balances`
 Used by `billing.html` and `logger.html` to display real-time account balances.
@@ -249,9 +249,6 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
   $$\text{current\_balance\_owed} = \text{starting\_balance} + \sum \text{lessons.lesson\_fee} - \sum (\text{payments.amount} - \text{payments.amount\_refunded})$$
 - **Included Payment Statuses:** Only payments joined through `mandates` with `status IN ('pending_submission', 'submitted', 'confirmed', 'paid_out')` reduce the balance owed (matching `VALID_PAYMENT_STATUSES` in `statement.html`).
 - **Sign Convention:** Positive `current_balance_owed` = customer owes money; negative = customer is in credit; `0` = settled.
-
-### 4.2 `public.vw_pupil_defaults`
-Convenience view joining `public.pupils` with `public.locations` (`pupil_name`, `default_location`, `default_duration`).
 
 ---
 
