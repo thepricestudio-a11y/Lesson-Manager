@@ -26,7 +26,7 @@ This repository maintains living technical and operational documentation in Mark
 ```mermaid
 flowchart TB
     subgraph Client["Browser (GitHub Pages Static Web App)"]
-        Pages["HTML Pages (index, menu [redirect], logger, families,<br/>billing, statement, onboarding/edit-details [redirects],<br/>availability, plan-tracker, customize, admin-teachers)"]
+        Pages["HTML Pages (index, logger, families, schedule, billing,<br/>statement, customize, studio-setup, account, admin-teachers,<br/>plus bookmark redirects for menu/onboarding/edit-details/plan-tracker/availability)"]
         SharedJS["Shared CSS & JS (css/studio.css, supabase-config.js,<br/>bouncer.js, nav.js, theme.js)"]
     end
 
@@ -108,8 +108,9 @@ Lesson-Manager/
 ├── families.html                  # Unified two-pane Families workspace (search, edit, onboard, siblings & archive students)
 ├── onboarding.html                # Bookmark-safe redirect stub to families.html?new=1
 ├── edit-details.html              # Bookmark-safe redirect stub to families.html
-├── availability.html              # "Not Teaching" calendar manager bridged to Google Calendar
-├── plan-tracker.html              # Academic-year (1 Aug – 1 Aug) payment plan vs. available teaching slot analyser
+├── schedule.html                  # Unified Schedule workspace (Plan Tracker + Not Teaching periods, native & optional Google Calendar sync)
+├── availability.html              # Bookmark-safe redirect stub to schedule.html?tab=availability
+├── plan-tracker.html              # Bookmark-safe redirect stub to schedule.html
 ├── customize.html                 # Per-teacher studio branding, colours, fonts, banner emojis & reply-to email editor
 ├── studio-setup.html              # Self-service Teaching Locations, Hourly Billing Rates & Attendance Rules manager
 ├── account.html                   # Teacher profile display name & self-service Change Password page

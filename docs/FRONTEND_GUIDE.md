@@ -127,22 +127,19 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
 ### 2.7 `onboarding.html` & `edit-details.html` — Legacy Redirect Stubs
 - **Purpose:** Bookmark-safe HTML `<meta http-equiv="refresh">` + `window.location.replace(...)` stubs forwarding `onboarding.html` → `families.html?new=1` and `edit-details.html` → `families.html` so saved shortcuts never break.
 
-### 2.8 `availability.html` — Not Teaching Calendar
-- **Purpose:** Manages upcoming teacher holidays and unavailable blocks synced two-way with Google Calendar.
-- **Behaviour:**
-  - Reads upcoming rows (`end_at >= startOfToday`) from `public.unavailable_periods`.
-  - Supports both **All-Day** inclusive date ranges (stored in ISO UTC with exclusive `end_at` = midnight after the end date) and **Timed** blocks.
-  - Fetches `calendar_api_secret` from `public.teacher_settings` and `POST`s `{ action: 'create' | 'update' | 'delete', google_event_id, title, start_at, end_at, is_all_day, secret }` (`Content-Type: text/plain;charset=utf-8` to avoid Apps Script CORS preflight failures) to the Calendar Bridge Google Apps Script web app, which updates Google Calendar and `public.unavailable_periods`.
+### 2.8 `schedule.html` — Unified Schedule Workspace (Plan Tracker + Not Teaching)
+- **Purpose:** Merges the academic-year Payment Plan vs. Availability Tracker and the "Not Teaching" calendar onto one screen (`data-active-tab="schedule" data-full-bleed="true"`).
+- **Layout:** Side-by-side (`.split-schedule`) at `>= 1024px`; segmented mobile/tablet switcher (`📊 Plan Tracker` | `🗓️ Not Teaching`) below `1024px` (honours `?tab=availability`).
+- **Plan vs. Availability Tracker (Left Pane):**
+  - Covers one academic year (**1 August to the following 1 August**) for all active plan pupils (`is_active = true`, `plan_lessons IS NOT NULL`), calculating `Taken`, `Needed`, `Available Slots` (excluding `unavailable_periods`), and `Buffer`, sorted most urgent first with filter tabs (`All Plan Pupils`, `Shortfalls & Tight`, `Missing Day/Time`).
+  - Clicking a pupil name or `Set Day & Time ↗` deep-links straight to `families.html?pupilId=<id>`.
+- **Not Teaching Periods & Calendar Invite Shortcut (Right Pane):**
+  - **Database-first default:** Writes directly to `public.unavailable_periods` via Supabase RLS whenever `calendar_api_secret` is not set, immediately recalculating every pupil's remaining slots and buffers.
+  - **Optional two-way Google Calendar sync:** When `calendar_api_secret` is present in `teacher_settings`, routes `create` / `update` / `delete` through the `thepricestudio@` Apps Script bridge (passing optional `google_calendar_id` for per-teacher secondary calendars) and live-recalculates the Plan Tracker once confirmed.
+  - **Calendar Invite Contact Card:** When `google_calendar_id` is configured, displays the teacher's private `c_...@group.calendar.google.com` invite address with **Copy Address** and **Download Phone Contact (`.vcf`)** buttons so teachers can invite their busy calendar straight from Apple/Google/Outlook Calendar. Includes a collapsible configuration panel to save a Calendar ID or trigger `provision_calendar`.
 
-### 2.9 `plan-tracker.html` — Payment Plan vs. Availability Tracker
-- **Purpose:** Audits whether every pupil on an annual payment plan (`plan_lessons IS NOT NULL`) has enough remaining teaching weeks before the end of the academic year.
-- **Academic Year Window:** Runs from **1 August** to **1 August** (`getAcademicYearBounds()`).
-- **Calculation:**
-  - `Taken`: Number of lessons for the pupil with `created_at >= academicStart` whose `attendance_rules.bill === true`.
-  - `Needed`: $\max(0, \text{plan\_lessons} - \text{Taken})$.
-  - `Available Slots`: Count of future occurrences of `(lesson_day, lesson_time, default_duration)` from **tomorrow (`00:00`)** up to **1 August (`00:00`)** that do not overlap any `public.unavailable_periods`.
-  - `Buffer`: $\text{Available Slots} - \text{Needed}$.
-- **Sorting & Filtering:** Sorts most urgent pupils first (negative buffers / shortfalls at the top, followed by `0` or `+1` tight buffers, then comfortable buffers, then incomplete day/time slots), with filter pills for `All Plan Pupils`, `Shortfalls & Tight`, and `Missing Day/Time`.
+### 2.9 `plan-tracker.html` & `availability.html` — Legacy Redirect Stubs
+- **Purpose:** Bookmark-safe HTML `<meta http-equiv="refresh">` + `window.location.replace(...)` stubs forwarding `plan-tracker.html` → `schedule.html` and `availability.html` → `schedule.html?tab=availability`.
 
 ### 2.10 `customize.html` — Studio Appearance (`⚙️ Studio → Appearance`)
 - **Purpose:** Live-preview theme and studio identity editor (`data-active-tab="studio" data-full-bleed="true"`).

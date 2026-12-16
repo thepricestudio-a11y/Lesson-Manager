@@ -23,7 +23,7 @@
             id: 'schedule',
             label: 'Schedule',
             emoji: '📅',
-            href: 'plan-tracker.html',
+            href: 'schedule.html',
             match: ['schedule.html', 'plan-tracker.html', 'availability.html']
         },
         {
@@ -97,15 +97,6 @@
     async function injectAreaSubNav(headerEl, activeId) {
         if (document.getElementById('studioAreaSubNav')) return;
         const currentFile = getCurrentFilename();
-
-        if (activeId === 'schedule' && (currentFile === 'plan-tracker.html' || currentFile === 'availability.html')) {
-            const sub = buildSubTabBar([
-                { emoji: '📊', label: 'Plan & Availability Tracker', href: 'plan-tracker.html' },
-                { emoji: '🗓️', label: 'Not Teaching Calendar', href: 'availability.html' }
-            ], currentFile);
-            headerEl.insertAdjacentElement('afterend', sub);
-            return;
-        }
 
         if (activeId === 'studio' && ['customize.html', 'studio-setup.html', 'account.html', 'admin-teachers.html'].includes(currentFile)) {
             const isAdmin = await isCurrentUserActiveAdmin();

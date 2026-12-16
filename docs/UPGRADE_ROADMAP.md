@@ -45,13 +45,13 @@ flowchart LR
     S2 --> S3["✅ Stage 3<br/>Unified Families"]
     S3 --> S4["✅ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
     S4 --> S5["✅ Stage 5<br/>Billing & Branded<br/>Statements"]
-    S5 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
-    S6 --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
+    S5 --> S6["✅ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
+    S6 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–5** (design system + nav + login, side-by-side Teach workspace, unified Families, Studio Setup + Account + Admin Teachers, and Billing & Branded Statements) are now complete; **Stage 6** (Unified Schedule & Native Availability) is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–6** (all UI modernisation + teacher self-setup + unified Schedule & native/optional Google Calendar sync) are now complete; **Stage 7** (Independent File Storage, Server-Side AI Notes & Email) is next.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -63,7 +63,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | Stage 3 ✅ | UI-3 | 4.3 *(archive inactive pupils)* |
 | Stage 4 ✅ | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
 | Stage 5 ✅ | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
-| Stage 6 | UI-4 | Phase 5 |
+| Stage 6 ✅ | UI-4 | Phase 5 |
 | Stage 7 | — | Phase 6 |
 | Stage 8 | — | Phase 7 |
 
@@ -244,14 +244,14 @@ Lets a newly created independent teacher set up their business and manage their 
 
 ---
 
-### ⬜ Stage 6 — Unified "Schedule" Workspace & Native Availability *(Next Up)*
+### ✅ Stage 6 — Unified "Schedule" Workspace & Native Availability *(Completed)*
 *Old: UI-4 + Phase 5*
 
-- [ ] **6.1 Database-first "Not Teaching" periods** *(old Phase 5.1)*: creating, editing and deleting `public.unavailable_periods` writes **directly to Supabase** by default, so every teacher's calendar, plan tracker and logger slot counter works with zero external setup.
-- [ ] **6.2 Optional Google Calendar / iCal sync** *(old Phase 5.2)*:
-  - Keep the Google Calendar Apps Script bridge as an **optional** integration when a teacher has a `calendar_api_secret` / bridge URL configured, instead of erroring when it is missing.
-  - *(Optional)* A read-only `.ics` feed Edge Function so teachers can subscribe to their unavailable dates / teaching slots in Apple, Google or Outlook calendars.
-- [ ] **6.3 Single Schedule screen (`schedule.html`)**, merging `plan-tracker.html` + `availability.html`:
+- [x] **6.1 Database-first "Not Teaching" periods** *(old Phase 5.1)*: creating, editing and deleting `public.unavailable_periods` writes **directly to Supabase** by default, so every teacher's calendar, plan tracker and logger slot counter works with zero external setup.
+- [x] **6.2 Optional Google Calendar / multi-teacher invite sync** *(old Phase 5.2)*:
+  - Kept the Google Calendar Apps Script bridge as an **optional** integration when a teacher has `calendar_api_secret` configured (passing optional `google_calendar_id` for per-teacher secondary calendars under `thepricestudio@`), instead of erroring when it is missing.
+  - Added a **Calendar Invite Shortcut** card with 1-click **Copy Address** and **Download Phone Contact (`.vcf`)** plus `provision_calendar` support for new teachers.
+- [x] **6.3 Single Schedule screen (`schedule.html`)**, merging `plan-tracker.html` + `availability.html`:
   - Plan vs. Availability tracker for the academic year (1 August to the following 1 August) and "Not Teaching" periods on one screen (side-by-side on desktop, sub-tabs on tablet).
   - Adding, editing or deleting a holiday immediately recalculates every plan pupil's remaining slots and buffer badges.
   - Clicking a pupil with `Set Day & Time` deep-links to that pupil in **Families** (Stage 3.3).
@@ -261,13 +261,13 @@ Lets a newly created independent teacher set up their business and manage their 
   >
   > **🔍 Opus review — clarification:** The old roadmap wrote the tracker period as "`1 Aug – 1 Aug`", which was ambiguous; it means one academic year, 1 August to the following 1 August.
 
-- [ ] **6.4 Redirect stubs** for `plan-tracker.html` and `availability.html`.
+- [x] **6.4 Redirect stubs** for `plan-tracker.html` and `availability.html`.
 
 **Deliverable:** One Schedule screen that works for every teacher without the founder's Google Calendar.
 
 ---
 
-### ⬜ Stage 7 — Independent File Storage, Server-Side AI Notes & Email
+### ⬜ Stage 7 — Independent File Storage, Server-Side AI Notes & Email *(Next Up)*
 *Old: Phase 6*
 
 Removes the remaining links to the founder's personal Google Drive and browser-exposed API keys.
