@@ -70,20 +70,24 @@ Because Google Apps Script source code lives in `script.google.com` rather than 
 - **Request:** `POST` JSON `{ "filename": "<ms>_<name>", "mimeType": "<mime>", "base64": "<raw_base64>" }`
 - **Response:** `{ "url": "https://drive.google.com/...", "error": null }`
 
-#### B. Calendar Availability Bridge (`APPS_SCRIPT_URL` in `availability.html`)
+#### B. Calendar Availability Bridge (`APPS_SCRIPT_URL` in `schedule.html`, optional)
+`schedule.html` writes directly to `public.unavailable_periods` by default when `calendar_api_secret` is not configured. When a teacher has `calendar_api_secret` in `teacher_settings`, mutations route through the `thepricestudio@gmail.com` Apps Script bridge:
 - **Request:** `POST` (`Content-Type: text/plain;charset=utf-8`) JSON:
   ```json
   {
-    "action": "create | update | delete",
+    "action": "create | update | delete | provision_calendar",
+    "calendar_id": "<optional google_calendar_id from teacher_settings>",
     "google_event_id": "<optional-for-create>",
     "title": "Half Term",
     "start_at": "2026-10-26T00:00:00.000Z",
     "end_at": "2026-11-02T00:00:00.000Z",
     "is_all_day": true,
+    "teacher_name": "<used by provision_calendar>",
+    "teacher_email": "<used by provision_calendar>",
     "secret": "<calendar_api_secret from teacher_settings>"
   }
   ```
-- **Response:** `{ "ok": true }` (or `{ "error": "<message>" }`), after mutating Google Calendar and syncing `public.unavailable_periods`.
+- **Response:** `{ "ok": true }` for `create`/`update`/`delete`, or `{ "ok": true, "calendar_id": "c_...@group.calendar.google.com" }` for `provision_calendar` (auto-creates a private secondary calendar inside `thepricestudio@gmail.com` for that teacher so they can invite it from their personal phone calendar without sharing the tool account password).
 
 ---
 
@@ -96,9 +100,10 @@ Never commit secret values to this public repository.
 | `GOCARDLESS_TOKEN` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Live GoCardless Pro API access token (read customers/mandates/payments + create PAYG payments). |
 | `SUPABASE_URL` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase project REST URL (`https://rjlldqbqkmbgluoafapz.supabase.co`). |
 | `SUPABASE_KEY` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase **service-role** key (bypasses RLS for unattended nightly batch sync). |
-| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Function Env (Auto) | `admin-create-teacher` | Built-in Edge Function env var used to call `auth.admin.createUser()`. |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Function Env (Auto) | `admin-create-teacher`, `admin-manage-teacher` | Built-in Edge Function env var used for admin teacher provisioning, deactivation, and password resets. |
 | `gemini_api_key` | `public.teacher_settings` (per teacher) | `logger.html` | Authenticates browser calls to Gemini for next-lesson closing note generation. |
-| `calendar_api_secret` | `public.teacher_settings` (per teacher) | `availability.html` | Shared secret verified by the Calendar Bridge Apps Script web app. |
+| `calendar_api_secret` | `public.teacher_settings` (per teacher) | `schedule.html` | Optional shared secret enabling two-way sync with the `thepricestudio@` Calendar Bridge Apps Script. |
+| `google_calendar_id` | `public.teacher_settings` (per teacher) | `schedule.html` | Optional private secondary calendar ID (`c_...@group.calendar.google.com`) used for per-teacher sync and `.vcf` phone contact download. |
 | `supabaseKey` (Publishable) | `js/supabase-config.js` | Browser pages | Public Supabase publishable key; safe in client code because all tables enforce RLS. |
 | `EMAILJS_PUBLIC_KEY` | `logger.html` | Browser (`@emailjs/browser@4`) | Public EmailJS client identifier paired with `EMAILJS_SERVICE_ID` and `EMAILJS_TEMPLATE_ID`. |
 

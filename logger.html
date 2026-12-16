@@ -1218,12 +1218,12 @@
             } else if (snap.buffer === null) {
                 pills.push(`<a href="families.html?pupilId=${encodeURIComponent(selectedPupil.pupil_id)}" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · Set Slot ↗</a>`);
             } else if (snap.buffer < 0) {
-                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-danger">📊 Plan: ${snap.taken}/${snap.planTotal} · ${Math.abs(snap.buffer)} Short</a>`);
+                pills.push(`<a href="schedule.html" class="pill pill-link pill-danger">📊 Plan: ${snap.taken}/${snap.planTotal} · ${Math.abs(snap.buffer)} Short</a>`);
             } else if (snap.buffer <= 1) {
                 const bText = snap.buffer === 0 ? 'Exact Fit' : '+1 Buffer';
-                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · ${bText}</a>`);
+                pills.push(`<a href="schedule.html" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · ${bText}</a>`);
             } else {
-                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-ok">📊 Plan: ${snap.taken}/${snap.planTotal} · +${snap.buffer} Buffer</a>`);
+                pills.push(`<a href="schedule.html" class="pill pill-link pill-ok">📊 Plan: ${snap.taken}/${snap.planTotal} · +${snap.buffer} Buffer</a>`);
             }
 
             strip.innerHTML = pills.join('');
