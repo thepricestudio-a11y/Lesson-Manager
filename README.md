@@ -102,7 +102,7 @@ Lesson-Manager/
 │   └── theme.js                   # Per-teacher theme loader, 11 presets, CSS variables, banner emojis & festive FX
 ├── index.html                     # Login, Forgot Password request & PASSWORD_RECOVERY new-password screen
 ├── menu.html                      # Bookmark-safe redirect stub to logger.html (📝 Teach)
-├── logger.html                    # Lesson logger, quick-pick slot matcher, Drive attachment upload, Gemini note helper & EmailJS sender
+├── logger.html                    # Side-by-side Teach workspace, pinned history with edit/delete, quick-pick, Drive upload, Gemini note & EmailJS
 ├── billing.html                   # Customer balances dashboard & missing-GoCardless alerts
 ├── statement.html                 # Printable chronological customer statement of account
 ├── onboarding.html                # New parent/customer & multi-student (sibling) setup form

@@ -454,16 +454,203 @@ body.xmas-mode .studio-topbar {
     width: 100%;
 }
 
+.btn-sm {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.83rem;
+    border-radius: var(--radius-sm);
+}
+
+.btn-xs {
+    min-height: 32px;
+    padding: 4px 9px;
+    font-size: 0.78rem;
+    border-radius: 7px;
+}
+
+.btn-ghost {
+    background: transparent;
+    color: var(--text-muted);
+    border-color: transparent;
+}
+
+.btn-ghost:hover:not(:disabled) {
+    background: rgba(0, 0, 0, 0.06);
+    color: var(--tuxedo-black);
+}
+
+/* Modern Card Internals & Form Grids (Used by Stage 2+ pages inside .page-shell) */
+.page-shell .card {
+    padding: 20px 22px;
+    border-top: 4px solid var(--tuxedo-black);
+}
+
+.page-shell .card-compact {
+    padding: 12px 18px;
+    border-top-width: 3px;
+}
+
+.card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+}
+
+.card-title {
+    font-size: 1.08rem;
+    margin: 0;
+}
+
+.card-subtitle {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    margin: 2px 0 0;
+}
+
+.form-group {
+    margin-bottom: 12px;
+}
+
+.label-hint {
+    font-weight: 600;
+    color: var(--text-muted);
+    font-size: 0.78rem;
+}
+
+.form-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.form-grid-3 {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr) minmax(0, 0.8fr);
+    gap: 12px;
+}
+
+@media (max-width: 680px) {
+    .form-grid-2,
+    .form-grid-3 {
+        grid-template-columns: 1fr;
+    }
+}
+
+.page-shell input[type="text"],
+.page-shell input[type="email"],
+.page-shell input[type="number"],
+.page-shell input[type="date"],
+.page-shell input[type="datetime-local"],
+.page-shell select,
+.page-shell textarea,
+.studio-modal-dialog input[type="text"],
+.studio-modal-dialog input[type="email"],
+.studio-modal-dialog input[type="number"],
+.studio-modal-dialog input[type="date"],
+.studio-modal-dialog input[type="datetime-local"],
+.studio-modal-dialog select,
+.studio-modal-dialog textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 8px 11px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-md);
+    background-color: #ffffff;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 0.92rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.page-shell textarea,
+.studio-modal-dialog textarea {
+    min-height: auto;
+    resize: vertical;
+    line-height: 1.45;
+}
+
+.page-shell input:focus,
+.page-shell select:focus,
+.page-shell textarea:focus,
+.studio-modal-dialog input:focus,
+.studio-modal-dialog select:focus,
+.studio-modal-dialog textarea:focus {
+    outline: none;
+    border-color: var(--nature-green);
+    box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.16);
+}
+
+.page-shell input:disabled,
+.page-shell select:disabled,
+.page-shell textarea:disabled,
+.studio-modal-dialog input:disabled,
+.studio-modal-dialog select:disabled,
+.studio-modal-dialog textarea:disabled {
+    background-color: var(--surface-subtle);
+    color: var(--text-muted);
+    cursor: not-allowed;
+    opacity: 0.85;
+}
+
+/* Segmented Control Toggle */
+.segmented-control {
+    display: inline-flex;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 3px;
+    gap: 3px;
+}
+
+.segmented-btn {
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    font-family: var(--font-body);
+    font-weight: 700;
+    font-size: 0.84rem;
+    padding: 7px 13px;
+    min-height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.segmented-btn:hover:not(.active) {
+    color: var(--tuxedo-black);
+    background: rgba(0, 0, 0, 0.04);
+}
+
+.segmented-btn.active {
+    background: var(--tuxedo-black);
+    color: #ffffff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.14);
+}
+
 /* Status Pills */
 .pill {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 11px;
+    padding: 5px 11px;
     border-radius: 999px;
-    font-size: 0.78rem;
+    font-size: 0.79rem;
     font-weight: 700;
     white-space: nowrap;
+}
+
+.pill-link {
+    text-decoration: none;
+    transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.pill-link:hover {
+    filter: brightness(0.95);
+    transform: translateY(-1px);
 }
 
 .pill-ok {
@@ -608,6 +795,12 @@ body.xmas-mode .studio-toast-container {
     max-width: 420px;
     padding: 24px;
     text-align: left;
+}
+
+.studio-modal-dialog-lg {
+    max-width: 560px;
+    max-height: 90vh;
+    overflow-y: auto;
 }
 
 .studio-modal-title {
