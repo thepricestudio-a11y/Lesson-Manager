@@ -40,9 +40,9 @@ The two plans changed the same pages (`index.html`, `logger.html`, `statement.ht
 
 ```mermaid
 flowchart LR
-    S0["✅ Stage 0<br/>Multi-Tenancy, Branding<br/>& Admin Onboarding<br/>(old Phases 1–3)"] --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S1["⬜ Stage 1<br/>Design System, Top Nav<br/>& Login"]
-    S1 --> S2["⬜ Stage 2<br/>Side-by-Side Teach View"]
+    S0["✅ Stage 0<br/>Multi-Tenancy, Branding<br/>& Admin Onboarding<br/>(old Phases 1–3)"] --> S1["✅ Stage 1<br/>Design System, Top Nav<br/>& Login"]
+    S1 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S2["⬜ Stage 2<br/>Side-by-Side Teach View"]
     S2 --> S3["⬜ Stage 3<br/>Unified Families"]
     S3 --> S4["⬜ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
     S4 --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
@@ -51,14 +51,14 @@ flowchart LR
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. The UI work has not started.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stage 1** (shared design system, persistent 5-tab top navigation, toasts/confirm dialog, and login + Forgot Password recovery) is now complete; **Stage 2** is next.
 
 ### 2.1 Mapping from the old roadmaps
 
 | New Stage | Old UI Roadmap | Old Multi-Teacher Roadmap |
 | :--- | :--- | :--- |
 | Stage 0 ✅ | — | Phases 1, 2, 3 |
-| Stage 1 | UI-1 | 4.2 *(Forgot Password on login)* |
+| Stage 1 ✅ | UI-1 | 4.2 *(Forgot Password on login)* |
 | Stage 2 | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
 | Stage 3 | UI-3 | 4.3 *(archive inactive pupils)* |
 | Stage 4 | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
@@ -127,45 +127,46 @@ flowchart TB
 
 ## 5. Remaining Stages
 
-### ⬜ Stage 1 — Design System, Top Navigation & Login *(Next Up)*
+### ✅ Stage 1 — Design System, Top Navigation & Login *(Completed)*
 *Old: UI-1 + Phase 4.2 (Forgot Password)*
 
-- [ ] **1.1 Shared stylesheet `css/studio.css`:**
-  - Replaces the 11 separate inline `<style>` blocks with one token-based stylesheet using the `js/theme.js` CSS variables (`--tuxedo-black`, `--nature-green`, `--wood`, `--bg`, `--text`, `--font-heading`, `--font-body`).
-  - Modern cards, consistent form controls (`44px` minimum tap height), status pills, responsive 2-column grid, and print-safe rules.
+- [x] **1.1 Shared stylesheet `css/studio.css`:**
+  - Replaces separate inline chrome styles with one token-based stylesheet using the `js/theme.js` CSS variables (`--tuxedo-black`, `--nature-green`, `--wood`, `--bg`, `--text`, `--font-heading`, `--font-body`).
+  - Modern cards, consistent form controls (`44px` minimum tap height), visible `:focus-visible` keyboard focus rings, status pills, responsive 2-column grid, and print-safe rules.
 
   > [!NOTE]
   > **🔍 Opus review — addition:** Christmas mode in `js/theme.js` styles specific class names: `.card`, `.menu-card`, `.form-card`, `.statement-card`, `.login-card`. The new stylesheet must **keep these class names** (or update the selectors in `theme.js` in the same change); otherwise the candy-cane borders silently stop working.
 
-- [ ] **1.2 Persistent top navigation `js/nav.js`:**
+- [x] **1.2 Persistent top navigation `js/nav.js`:**
   - **Left:** banner emojis (`[data-banner-emojis]`) + Studio Name (`[data-studio-name]`).
-  - **Centre:** **📝 Teach**, **👨‍👩‍👧 Families**, **📅 Schedule**, **💰 Billing**, **⚙️ Studio**, with the active tab highlighted.
+  - **Centre:** **📝 Teach**, **👨‍👩‍👧 Families**, **📅 Schedule**, **💰 Billing**, **⚙️ Studio**, with the active tab highlighted (`aria-current="page"`).
   - **Right:** compact **Log Out**.
+  - Wired onto all existing authenticated pages with interim area sub-tabs (*Edit Customer & Pupils / New Customer*, *Plan Tracker / Not Teaching Calendar*, and admin-gated *Appearance / Manage Teachers*) so zero links 404 before Stages 3 and 6 ship `families.html` and `schedule.html`.
 
   > [!NOTE]
   > **🔍 Opus review — addition:** `menu.html` currently checks `teachers.is_admin` and `is_active` before showing **Manage Teachers**. `js/nav.js` (and the ⚙️ Studio sub-tabs) must run the same check so admin-only options are never shown to ordinary teachers. The server-side check in `admin-teachers.html` must stay as well.
   >
   > **🔍 Opus review — addition (accessibility):** Tabs should show a text label as well as the emoji, use proper `<nav>`/`aria-current="page"` markup, and have a visible keyboard focus outline.
 
-- [ ] **1.3 Toast notifications:** Non-blocking toasts replace browser `alert()` calls (4 in `logger.html`, 1 in `index.html`).
+- [x] **1.3 Toast notifications & confirmation modal:** Non-blocking toasts (`StudioUI.showToast`) replace all browser `alert()` calls (4 in `logger.html`, 1 in `index.html`), and `StudioUI.confirmDialog` replaces `confirm()` in `availability.html`.
 
   > [!NOTE]
   > **🔍 Opus review — improvement:** Toasts are fine for success messages ("Log saved"), but **errors and partial failures** (e.g. "Log saved locally but emails failed") must stay on screen until dismissed. The delete `confirm()` in `availability.html` should become a proper confirmation dialog, not a toast.
 
-- [ ] **1.4 Login page (`index.html`):**
+- [x] **1.4 Login page (`index.html`):**
   - Restyled login that lands on **📝 Teach** (`logger.html`) instead of `menu.html`.
-  - Add **"Forgot Password?"** self-service email reset *(from old Phase 4.2)*.
+  - Added **"Forgot Password?"** self-service email reset (`resetPasswordForEmail`) **and** the `PASSWORD_RECOVERY` return-link form (`auth.updateUser({ password })`) *(from old Phase 4.2)*.
 
   > [!NOTE]
   > **🔍 Opus review — improvement:** "Forgot Password?" was moved here from old Phase 4.2 because this stage already rebuilds `index.html`.
 
-- [ ] **1.5 `menu.html` becomes a redirect stub** to `logger.html`.
+- [x] **1.5 `menu.html` becomes a redirect stub** to `logger.html`.
 
-**Deliverable:** Shared stylesheet, top nav, toast helper and new login live across the app.
+**Deliverable:** Shared stylesheet, top nav, toast/modal helpers, and new login + password recovery live across the app.
 
 ---
 
-### ⬜ Stage 2 — Side-by-Side "Teach" Workspace (`logger.html`)
+### ⬜ Stage 2 — Side-by-Side "Teach" Workspace (`logger.html`) *(Next Up)*
 *Old: UI-2 + Phase 4.3 (edit/delete a mistaken lesson)*
 
 - [ ] **2.1 Slim pupil & status bar:**
@@ -188,7 +189,7 @@ flowchart TB
 - [ ] **2.4 Edit / delete a mistakenly logged lesson** from the pinned history *(from old Phase 4.3)*.
 
   > [!NOTE]
-  > **🔍 Opus review — improvement:** Moved here from old Phase 4.3 because the lesson history list is being rebuilt in this stage anyway. Editing a lesson must re-run `calculate_lesson_fee()` and must not silently change a lesson that has already been charged via PAYG.
+  > **🔍 Opus review — improvement:** Moved here from old Phase 4.3 because the lesson history list is being rebuilt in this stage anyway. Editing a lesson must re-run `calculate_lesson_fee()` and must not silently change a lesson that has already been charged via PAYG (when `payg_status = 'Requested'`, lock deletion and fee-bearing fields so the database ledger cannot drift from GoCardless).
 
 **Deliverable:** Lesson logging with previous notes pinned beside the form from the start of every lesson.
 
@@ -222,9 +223,9 @@ Lets a newly created independent teacher set up their business and manage their 
 
 - [ ] **4.1 Appearance tab** — `customize.html` restyled with `css/studio.css`.
 - [ ] **4.2 Studio Setup tab** *(old Phase 4.1)*:
-  - Manage **Teaching Locations** (add, rename, retire venues such as schools or the home studio).
+  - Manage **Teaching Locations** (add, rename, or soft-retire via `is_active = false` so historical lessons with `NO ACTION` foreign keys stay intact).
   - Manage **Hourly Billing Rates** per location with `effective_from` dates (fixes the blocker where new teachers have no rates and every lesson is charged `£0.00`).
-  - Manage **Attendance & Cancellation Rules** (add/edit labels, toggle `bill = true/false`).
+  - Manage **Attendance & Cancellation Rules** (add/edit labels, toggle `bill = true/false`, soft-retire rules referenced by past lessons).
 - [ ] **4.3 Account tab** *(old Phase 4.2)* — **Change Password**, so new teachers can replace their temporary onboarding password.
 - [ ] **4.4 Teachers tab [Admin only]** — `admin-teachers.html` restyled, plus an admin update policy/function so admins can **deactivate/reactivate** teachers (`is_active`) or trigger password resets *(old Phase 4.2)*.
 

@@ -3,47 +3,257 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Studio Hub - Login</title>
+    <title>Studio Hub — Sign In</title>
+    <script>
+        // Capture password recovery indicator BEFORE Supabase client parses and clears the URL hash
+        window.__STUDIO_IS_RECOVERY__ =
+            window.location.hash.includes('type=recovery') ||
+            window.location.search.includes('type=recovery');
+    </script>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
+    <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
     <style>
-        :root { --tuxedo-black: #1a1a1a; --nature-green: #4a7c59; --bg: #f0f2f0;
-            --font-heading: 'Merriweather', Georgia, serif;
-            --font-body: 'Nunito', system-ui, sans-serif;
+        .login-viewport {
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 24px;
         }
-        body { font-family: var(--font-body); background: var(--bg); display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
-        .login-card { background: white; padding: 40px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 6px solid var(--tuxedo-black); text-align: center; width: 100%; max-width: 350px; }
-        h1 { font-family: var(--font-heading); color: var(--tuxedo-black); margin-bottom: 30px; }
-        input { width: 100%; padding: 12px; margin-bottom: 15px; border: 1px solid #ccc; border-radius: 6px; box-sizing: border-box; font-family: 'Nunito', sans-serif; }
-        button { width: 100%; background: var(--nature-green); color: white; border: none; padding: 12px; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; }
-        button:hover { background: #3b6347; }
+        .login-card {
+            width: 100%;
+            max-width: 400px;
+            padding: 38px 34px;
+            text-align: center;
+        }
+        .login-emojis {
+            font-size: 2.3rem;
+            letter-spacing: 8px;
+            margin-bottom: 10px;
+        }
+        .login-subtitle {
+            color: var(--text-muted);
+            font-size: 0.92rem;
+            margin: -6px 0 24px;
+        }
+        .form-field {
+            text-align: left;
+            margin-bottom: 14px;
+        }
+        .aux-link-row {
+            display: flex;
+            justify-content: flex-end;
+            margin: -4px 0 18px;
+        }
+        .text-link-btn {
+            background: none;
+            border: none;
+            color: var(--nature-green);
+            font-family: var(--font-body);
+            font-size: 0.86rem;
+            font-weight: 700;
+            cursor: pointer;
+            padding: 4px 2px;
+            text-decoration: none;
+        }
+        .text-link-btn:hover {
+            text-decoration: underline;
+        }
+        .notice-box {
+            background: var(--ok-bg);
+            border: 1px solid var(--ok-border);
+            color: #14532d;
+            border-radius: 10px;
+            padding: 12px 14px;
+            font-size: 0.88rem;
+            line-height: 1.45;
+            text-align: left;
+            margin-bottom: 16px;
+        }
     </style>
+</head>
+<body data-no-nav="true" data-full-bleed="true">
+    <div class="login-viewport">
+        <div class="login-card">
+            <div class="login-emojis" data-banner-emojis data-functional-emoji="🎹" data-random-count="2" aria-hidden="true">🎹 🌿 ✨</div>
+            <h1 data-studio-name style="margin-bottom: 10px;">Studio Hub</h1>
+
+            <!-- VIEW 1: STANDARD SIGN IN -->
+            <form id="signInView" onsubmit="handleSignIn(event)">
+                <p class="login-subtitle">Sign in to your teaching workspace</p>
+
+                <div class="form-field">
+                    <label class="form-label" for="email">Email Address</label>
+                    <input type="email" id="email" placeholder="teacher@example.com" autocomplete="email" required />
+                </div>
+
+                <div class="form-field">
+                    <label class="form-label" for="password">Password</label>
+                    <input type="password" id="password" placeholder="••••••••" autocomplete="current-password" required />
+                </div>
+
+                <div class="aux-link-row">
+                    <button type="button" class="text-link-btn" onclick="switchAuthView('forgot')">Forgot password?</button>
+                </div>
+
+                <button type="submit" id="loginBtn" class="btn btn-primary btn-block">Sign In</button>
+            </form>
+
+            <!-- VIEW 2: REQUEST PASSWORD RESET EMAIL -->
+            <form id="forgotView" style="display: none;" onsubmit="handleSendResetEmail(event)">
+                <p class="login-subtitle">Enter your email and we'll send a link to reset your password</p>
+
+                <div id="resetSentNotice" class="notice-box" style="display: none;"></div>
+
+                <div class="form-field" style="margin-bottom: 18px;">
+                    <label class="form-label" for="resetEmail">Email Address</label>
+                    <input type="email" id="resetEmail" placeholder="teacher@example.com" autocomplete="email" required />
+                </div>
+
+                <button type="submit" id="resetSendBtn" class="btn btn-primary btn-block" style="margin-bottom: 12px;">Send Reset Link</button>
+                <button type="button" class="text-link-btn" onclick="switchAuthView('signin')">← Back to Sign In</button>
+            </form>
+
+            <!-- VIEW 3: CHOOSE NEW PASSWORD (PASSWORD_RECOVERY RETURN LINK) -->
+            <form id="recoveryView" style="display: none;" onsubmit="handleUpdateRecoveredPassword(event)">
+                <p class="login-subtitle">Choose a new password for your account</p>
+
+                <div class="form-field">
+                    <label class="form-label" for="newPassword">New Password</label>
+                    <input type="password" id="newPassword" placeholder="Minimum 8 characters" minlength="8" autocomplete="new-password" required />
+                </div>
+
+                <div class="form-field" style="margin-bottom: 20px;">
+                    <label class="form-label" for="confirmPassword">Confirm New Password</label>
+                    <input type="password" id="confirmPassword" placeholder="Re-enter new password" minlength="8" autocomplete="new-password" required />
+                </div>
+
+                <button type="submit" id="savePasswordBtn" class="btn btn-primary btn-block">Save New Password</button>
+            </form>
+        </div>
+    </div>
+
     <script>
-        async function login() {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            const btn = document.getElementById('loginBtn');
-            btn.innerText = "Authenticating...";
-            
-            const { data, error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
-            if (error) {
-                alert("Login failed: " + error.message);
-                btn.innerText = "Login";
-            } else {
-                window.location.href = 'menu.html';
+        let inRecoveryFlow = Boolean(window.__STUDIO_IS_RECOVERY__);
+
+        function switchAuthView(view) {
+            document.getElementById('signInView').style.display = view === 'signin' ? 'block' : 'none';
+            document.getElementById('forgotView').style.display = view === 'forgot' ? 'block' : 'none';
+            document.getElementById('recoveryView').style.display = view === 'recovery' ? 'block' : 'none';
+
+            if (view === 'forgot') {
+                const typedEmail = document.getElementById('email').value.trim();
+                const resetInput = document.getElementById('resetEmail');
+                if (typedEmail && !resetInput.value) {
+                    resetInput.value = typedEmail;
+                }
+                document.getElementById('resetSentNotice').style.display = 'none';
+                resetInput.focus();
+            } else if (view === 'recovery') {
+                document.getElementById('newPassword').focus();
             }
         }
+
+        // Listen for Supabase PASSWORD_RECOVERY event when returning from reset email link
+        window.supabaseClient.auth.onAuthStateChange((event) => {
+            if (event === 'PASSWORD_RECOVERY') {
+                inRecoveryFlow = true;
+                switchAuthView('recovery');
+            }
+        });
+
+        (async function initLoginScreen() {
+            if (inRecoveryFlow) {
+                switchAuthView('recovery');
+                return;
+            }
+            try {
+                const { data: { session } } = await window.supabaseClient.auth.getSession();
+                if (session && !inRecoveryFlow) {
+                    window.location.replace('logger.html');
+                }
+            } catch (_) {}
+        })();
+
+        async function handleSignIn(e) {
+            e.preventDefault();
+            const email = document.getElementById('email').value.trim();
+            const password = document.getElementById('password').value;
+            const btn = document.getElementById('loginBtn');
+
+            btn.disabled = true;
+            btn.textContent = 'Signing in...';
+
+            const { error } = await window.supabaseClient.auth.signInWithPassword({ email, password });
+            if (error) {
+                window.StudioUI.showToast('Sign-in failed: ' + error.message, 'error');
+                btn.disabled = false;
+                btn.textContent = 'Sign In';
+            } else {
+                window.location.href = 'logger.html';
+            }
+        }
+
+        async function handleSendResetEmail(e) {
+            e.preventDefault();
+            const email = document.getElementById('resetEmail').value.trim();
+            const btn = document.getElementById('resetSendBtn');
+            const notice = document.getElementById('resetSentNotice');
+
+            btn.disabled = true;
+            btn.textContent = 'Sending link...';
+            notice.style.display = 'none';
+
+            const redirectTo = window.location.origin + window.location.pathname;
+            const { error } = await window.supabaseClient.auth.resetPasswordForEmail(email, { redirectTo });
+
+            btn.disabled = false;
+            btn.textContent = 'Send Reset Link';
+
+            if (error) {
+                window.StudioUI.showToast('Could not send reset email: ' + error.message, 'error');
+                return;
+            }
+
+            notice.textContent = 'Reset link sent! Check your inbox and click the link to choose a new password.';
+            notice.style.display = 'block';
+        }
+
+        async function handleUpdateRecoveredPassword(e) {
+            e.preventDefault();
+            const newPassword = document.getElementById('newPassword').value;
+            const confirmPassword = document.getElementById('confirmPassword').value;
+            const btn = document.getElementById('savePasswordBtn');
+
+            if (newPassword.length < 8) {
+                window.StudioUI.showToast('Password must be at least 8 characters.', 'error');
+                return;
+            }
+            if (newPassword !== confirmPassword) {
+                window.StudioUI.showToast('Passwords do not match.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Updating password...';
+
+            const { error } = await window.supabaseClient.auth.updateUser({ password: newPassword });
+            if (error) {
+                window.StudioUI.showToast('Failed to update password: ' + error.message, 'error');
+                btn.disabled = false;
+                btn.textContent = 'Save New Password';
+                return;
+            }
+
+            window.StudioUI.showToast('Password updated! Opening your workspace...', 'success');
+            setTimeout(() => {
+                window.location.replace('logger.html');
+            }, 900);
+        }
     </script>
-</head>
-<body>
-    <div class="login-card">
-        <div style="font-size: 2.5rem; letter-spacing: 10px; margin-bottom: 10px;" data-banner-emojis data-functional-emoji="🎹" data-random-count="1">🎹 🎹</div>
-        <h1>Studio Hub</h1>
-        <input type="email" id="email" placeholder="Email Address" />
-        <input type="password" id="password" placeholder="Password" />
-        <button id="loginBtn" onclick="login()">Login</button>
-    </div>
 </body>
 </html>

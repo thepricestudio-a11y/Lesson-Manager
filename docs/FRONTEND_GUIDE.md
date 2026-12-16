@@ -4,22 +4,44 @@ The frontend is a static multi-page web application served directly from the rep
 
 ---
 
-## 1. Shared JavaScript Modules (`js/`)
+## 1. Shared Design System (`css/`) & JavaScript Modules (`js/`)
 
-Every authenticated page loads three scripts in `<head>` in this order:
+Every authenticated page loads `<link rel="stylesheet" href="css/studio.css">` and four scripts in `<head>` in this order:
 1. `js/supabase-config.js`
 2. `js/bouncer.js` *(omitted on `index.html`)*
-3. `js/theme.js`
+3. `js/nav.js`
+4. `js/theme.js`
 
-### 1.1 `js/supabase-config.js`
+### 1.1 `css/studio.css`
+Token-driven shared stylesheet using the CSS custom properties set by `js/theme.js`:
+- **Navigation & Accessibility:** Full-bleed sticky top navigation bar (`.studio-topbar`), centered section sub-tab bars (`.subtab-bar`), `44px` minimum touch target heights for tablet use, and visible `:focus-visible` keyboard focus rings.
+- **Responsive Layout & Print Safety:** Provides `.page-shell` (`max-width: 1120px`), 2-column grid utilities (`>= 1024px`), status pills, toast notifications, modal confirmation dialogs, and `@media print` rules hiding navigation/chrome on printed statements.
+- **Festive Compatibility:** Preserves `.card`, `.menu-card`, `.form-card`, `.statement-card`, and `.login-card` class names and offsets `.studio-topbar` below `#xmas-lights-bar` when `body.xmas-mode` is active.
+
+### 1.2 `js/supabase-config.js`
 Initialises the shared Supabase client using the project URL and publishable (`anon`) key and attaches it to `window.supabaseClient` to avoid global variable collisions.
 
-### 1.2 `js/bouncer.js`
+### 1.3 `js/bouncer.js`
 Runs `checkAuth()` immediately upon script load:
 - Calls `window.supabaseClient.auth.getSession()`.
 - Redirects unauthenticated visitors to `index.html`.
 
-### 1.3 `js/theme.js` (`window.StudioTheme`)
+### 1.4 `js/nav.js` (`window.StudioUI`)
+Injects shared navigation chrome and provides non-blocking UI feedback helpers across all pages:
+- **Sticky 5-Tab Top Bar (`injectTopBar()`):**
+  - **Left:** Personal banner emojis (`[data-banner-emojis]`) + Studio Display Name (`[data-studio-name]`) linking to `logger.html`.
+  - **Centre (`<nav aria-label="Main Navigation">`):** **📝 Teach** (`logger.html`), **👨‍👩‍👧 Families** (`edit-details.html` until Stage 3 consolidates `families.html`), **📅 Schedule** (`plan-tracker.html` until Stage 6 consolidates `schedule.html`), **💰 Billing** (`billing.html`), and **⚙️ Studio** (`customize.html`), marking the active area with `aria-current="page"`.
+  - **Right:** **Log Out** button (`supabaseClient.auth.signOut()` → `index.html`).
+- **Contextual Section Sub-Tabs:**
+  - On `edit-details.html` / `onboarding.html`: switches between *Edit Customer & Pupils* and *New Customer / Add Sibling*.
+  - On `plan-tracker.html` / `availability.html`: switches between *Plan & Availability Tracker* and *Not Teaching Calendar*.
+  - On `customize.html` / `admin-teachers.html`: queries `public.teachers` (`is_admin = true` and `is_active = true`) via `isCurrentUserActiveAdmin()` before revealing the *Manage Teachers* sub-tab.
+- **Toast Notifications (`StudioUI.showToast(message, type, options)`):**
+  - `'success'` / `'info'` (`role="status"`): auto-dismisses after 4 seconds (with a manual `×` close button).
+  - `'error'` / `'warn'` (`role="alert"`): stays on screen permanently until dismissed so errors and partial failures (such as lesson saved to DB while EmailJS delivery failed) are never missed.
+- **Confirmation Modal (`StudioUI.confirmDialog(options)`):** Accessible `role="dialog"` `aria-modal="true"` replacement for native `window.confirm()`, supporting Escape key dismissal and focus restoration.
+
+### 1.5 `js/theme.js` (`window.StudioTheme`)
 Provides flash-minimised per-teacher studio theming across all pages:
 - **Caching Strategy:** Checks `localStorage` under `studio_theme_v1_<auth_user_id>` first for instant application, then fetches the latest rows from `public.teacher_settings` and refreshes the cache. Falls back to the `tuxedo_woodland` preset when logged out or unconfigured.
 - **CSS Custom Properties Driven:**
@@ -40,21 +62,15 @@ Provides flash-minimised per-teacher studio theming across all pages:
 
 ## 2. Page-by-Page Functional Reference
 
-### 2.1 `index.html` — Login
-- **Purpose:** Email/password authentication entry point.
-- **Behaviour:** Calls `window.supabaseClient.auth.signInWithPassword({ email, password })` and redirects to `menu.html` on success.
+### 2.1 `index.html` — Sign In & Password Recovery
+- **Purpose:** Email/password authentication and self-service password reset entry point (`data-no-nav="true"`).
+- **Three Views:**
+  1. **Sign In:** Calls `supabaseClient.auth.signInWithPassword({ email, password })` and lands directly on **📝 Teach** (`logger.html`), redirecting immediately if an active non-recovery session already exists.
+  2. **Forgot Password:** Calls `supabaseClient.auth.resetPasswordForEmail(email, { redirectTo })` pointing back to `index.html`.
+  3. **Choose New Password (`PASSWORD_RECOVERY`):** Captures `type=recovery` in the URL before hash parsing and listens for Supabase's `PASSWORD_RECOVERY` auth state event, suppressing auto-redirect to `logger.html` until the user submits a validated new password (8+ characters) via `supabaseClient.auth.updateUser({ password })`.
 
-### 2.2 `menu.html` — Studio Hub Main Menu
-- **Purpose:** Central navigation hub and sign-out control.
-- **Links Provided:**
-  1. `logger.html` — Log a Lesson
-  2. `billing.html` — Billing Dashboard
-  3. `edit-details.html` — Edit Customer and Pupil Details
-  4. `onboarding.html` — New Customer Onboarding
-  5. `availability.html` — Not Teaching Calendar
-  6. `plan-tracker.html` — Plan & Availability Tracker
-  7. `customize.html` — Customise Appearance
-  8. `admin-teachers.html` — Manage Teachers *(hidden by default; revealed only when `public.teachers` confirms `is_admin = true` and `is_active = true`)*
+### 2.2 `menu.html` — Legacy Menu Redirect Stub
+- **Purpose:** Bookmark-safe HTML `<meta http-equiv="refresh">` + `window.location.replace('logger.html')` redirect stub preserving saved tablet home-screen shortcuts after the move to the persistent top navigation bar.
 
 ### 2.3 `logger.html` — Lesson Logger
 The core daily operational workspace for teachers.

@@ -8,6 +8,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
+    <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
@@ -80,9 +81,9 @@
         .mini-btn:hover { background: #eee; border-color: #bbb; color: var(--tuxedo-black); }
         .copy-status { font-size: 12px; font-weight: 700; color: var(--nature-green); }
     </style>
+    <link rel="stylesheet" href="css/studio.css">
 </head>
 <body>
-    <button onclick="window.location.href='menu.html'" class="back-btn">← Back to Menu</button>
     <div class="header-container"><div class="emojis" data-banner-emojis data-functional-emoji="📝" data-random-count="2">📝 🎹 🌿</div><h1>Lesson Logger</h1></div>
 
     <!-- PUPIL SELECTION CARD -->
@@ -460,7 +461,7 @@
                 
             } catch (error) { 
                 console.error("Critical Error during initialization:", error); 
-                alert("App failed to initialize. Check console.");
+                window.StudioUI.showToast("App failed to initialise: " + (error.message || "Check console."), "error");
             }
         }
 
@@ -951,17 +952,23 @@
 
                 if (emailsToSend.length > 0) {
                     saveBtn.textContent = 'Sending Emails...';
-                    const teacherIdentity = await getTeacherEmailIdentity();
-                    for (const emailData of emailsToSend) {
-                        await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
-                            ...emailData,
-                            reply_to: teacherIdentity.replyTo,
-                            from_name: teacherIdentity.studioName
-                        });
+                    try {
+                        const teacherIdentity = await getTeacherEmailIdentity();
+                        for (const emailData of emailsToSend) {
+                            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                                ...emailData,
+                                reply_to: teacherIdentity.replyTo,
+                                from_name: teacherIdentity.studioName
+                            });
+                        }
+                        window.StudioUI.showToast('🐾 Log saved' + paygMessage + ' and emails sent! 🎵', 'success');
+                    } catch (emailErr) {
+                        console.error('Email delivery failed after DB save:', emailErr);
+                        const reason = emailErr?.text || emailErr?.message || 'Email service error';
+                        window.StudioUI.showToast('Log saved locally' + paygMessage + ', but sending email failed: ' + reason, 'warn');
                     }
-                    alert('🐾 Log saved' + paygMessage + ' and emails sent! 🎵');
                 } else {
-                    alert('🐾 Log saved locally' + paygMessage + '. 🎵');
+                    window.StudioUI.showToast('🐾 Log saved locally' + paygMessage + '. 🎵', 'success');
                 }
                 
                 fileInput.value = ''; 
@@ -974,7 +981,8 @@
                 setupQuickPickButton();
                 
             } catch (error) { 
-                alert('Error: ' + error.message); console.error(error); 
+                console.error(error);
+                window.StudioUI.showToast('Error saving lesson: ' + error.message, 'error');
             } finally { 
                 saveBtn.textContent = 'Save Lesson'; 
                 saveBtn.disabled = false; 
