@@ -226,11 +226,17 @@ body.xmas-mode .studio-topbar {
     transform: none;
 }
 
-/* Sub-tab bar below top nav (Families, Schedule, Studio areas) */
+/* Sub-tab bar below top nav (Schedule & Studio areas) */
 .studio-subnav-wrap {
     display: flex;
     justify-content: center;
     margin: 0 auto 20px;
+    padding: 0 16px;
+}
+
+body[data-full-bleed="true"] .studio-subnav-wrap {
+    margin-top: 16px;
+    margin-bottom: 10px;
 }
 
 .subtab-bar {
@@ -479,13 +485,15 @@ body.xmas-mode .studio-topbar {
     color: var(--tuxedo-black);
 }
 
-/* Modern Card Internals & Form Grids (Used by Stage 2+ pages inside .page-shell) */
-.page-shell .card {
+/* Modern Card Internals & Form Grids (Used by Stage 2+ pages inside .page-shell / .page-shell-narrow) */
+.page-shell .card,
+.page-shell-narrow .card {
     padding: 20px 22px;
     border-top: 4px solid var(--tuxedo-black);
 }
 
-.page-shell .card-compact {
+.page-shell .card-compact,
+.page-shell-narrow .card-compact {
     padding: 12px 18px;
     border-top-width: 3px;
 }
@@ -550,6 +558,17 @@ body.xmas-mode .studio-topbar {
 .page-shell input[type="datetime-local"],
 .page-shell select,
 .page-shell textarea,
+.page-shell-narrow input[type="text"],
+.page-shell-narrow input[type="email"],
+.page-shell-narrow input[type="tel"],
+.page-shell-narrow input[type="password"],
+.page-shell-narrow input[type="url"],
+.page-shell-narrow input[type="number"],
+.page-shell-narrow input[type="date"],
+.page-shell-narrow input[type="time"],
+.page-shell-narrow input[type="datetime-local"],
+.page-shell-narrow select,
+.page-shell-narrow textarea,
 .studio-modal-dialog input[type="text"],
 .studio-modal-dialog input[type="email"],
 .studio-modal-dialog input[type="tel"],
@@ -574,6 +593,7 @@ body.xmas-mode .studio-topbar {
 }
 
 .page-shell textarea,
+.page-shell-narrow textarea,
 .studio-modal-dialog textarea {
     min-height: auto;
     resize: vertical;
@@ -583,6 +603,9 @@ body.xmas-mode .studio-topbar {
 .page-shell input:focus,
 .page-shell select:focus,
 .page-shell textarea:focus,
+.page-shell-narrow input:focus,
+.page-shell-narrow select:focus,
+.page-shell-narrow textarea:focus,
 .studio-modal-dialog input:focus,
 .studio-modal-dialog select:focus,
 .studio-modal-dialog textarea:focus {
@@ -594,6 +617,9 @@ body.xmas-mode .studio-topbar {
 .page-shell input:disabled,
 .page-shell select:disabled,
 .page-shell textarea:disabled,
+.page-shell-narrow input:disabled,
+.page-shell-narrow select:disabled,
+.page-shell-narrow textarea:disabled,
 .studio-modal-dialog input:disabled,
 .studio-modal-dialog select:disabled,
 .studio-modal-dialog textarea:disabled {

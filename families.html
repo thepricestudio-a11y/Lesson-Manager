@@ -473,8 +473,11 @@
         function buildLocationOptionsHtml(selectedId = null) {
             let html = '<option value="">-- None --</option>';
             locationsList.forEach(l => {
-                const sel = (selectedId !== null && selectedId !== undefined && Number(l.id) === Number(selectedId)) ? 'selected' : '';
-                html += `<option value="${escapeHtml(l.id)}" ${sel}>${escapeHtml(l.location_name)}</option>`;
+                const isSelected = selectedId !== null && selectedId !== undefined && Number(l.id) === Number(selectedId);
+                const isActiveLoc = l.is_active !== false;
+                if (!isActiveLoc && !isSelected) return;
+                const label = isActiveLoc ? l.location_name : `${l.location_name} (Retired)`;
+                html += `<option value="${escapeHtml(l.id)}" ${isSelected ? 'selected' : ''}>${escapeHtml(label)}</option>`;
             });
             return html;
         }

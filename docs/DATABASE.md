@@ -152,6 +152,7 @@ Teaching venues (e.g. `Studio`, `Online`, school sites) used to determine hourly
 | :--- | :--- | :--- | :--- | :--- |
 | `id` | `smallint` | No | Identity | Primary key. |
 | `location_name` | `text` | No | — | Venue name. |
+| `is_active` | `boolean` | No | `true` | `false` = soft-retired venue (hidden from new-lesson/new-pupil dropdowns while preserving historical lessons). Indexed via `idx_locations_teacher_active (teacher_id, is_active)`. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
 ### 3.8 `public.billing_rates`
@@ -173,6 +174,7 @@ Defines attendance categories and whether each category incurs a lesson fee.
 | `id` | `smallint` | No | Identity | Primary key. |
 | `description` | `text` | No | — | Display label (e.g. `Present`, `Cancelled (24h+ notice)`, `Missed / Late Cancel`). |
 | `bill` | `boolean` | Yes | `NULL` | `true` = billable & counts toward payment plan; `false` = £0.00 fee. |
+| `is_active` | `boolean` | No | `true` | `false` = soft-retired rule (hidden from new-lesson dropdowns while preserving past lessons). Indexed via `idx_attendance_rules_teacher_active (teacher_id, is_active)`. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
 ### 3.10 `public.mandates`
@@ -296,3 +298,11 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
     "temporary_password": "<generated-password-or-null>"
   }
   ```
+
+### `admin-manage-teacher`
+- **Endpoint:** `POST https://rjlldqbqkmbgluoafapz.supabase.co/functions/v1/admin-manage-teacher`
+- **JWT Verification:** `verify_jwt: true` (requires `Authorization: Bearer <access_token>` from an active `is_admin = true` teacher).
+- **Supported Actions (JSON `action` + `teacher_id`):**
+  - `set_active` (`{ action: "set_active", teacher_id, is_active }`): Updates `public.teachers.is_active` and toggles Supabase Auth `ban_duration` (`'876000h'` vs `'none'`). Blocks an admin from deactivating their own account.
+  - `send_reset` (`{ action: "send_reset", teacher_id, redirect_to }`): Triggers `auth.resetPasswordForEmail(...)` for the target teacher's email.
+  - `set_temp_password` (`{ action: "set_temp_password", teacher_id }`): Replaces the target teacher's password with a cryptographically random 16-character temporary password and returns `{ ok: true, temporary_password }` once.

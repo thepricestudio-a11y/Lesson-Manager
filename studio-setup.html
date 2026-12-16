@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Setup — Studio Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/bouncer.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/theme.js"></script>
+
+    <style>
+        .setup-shell {
+            padding-top: 8px;
+            padding-bottom: 48px;
+        }
+        .setup-alert {
+            background: var(--warn-bg);
+            border: 1.5px solid var(--warn-border);
+            color: var(--warn);
+            border-radius: 12px;
+            padding: 13px 16px;
+            margin-bottom: 18px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            line-height: 1.45;
+            display: none;
+        }
+        .setup-card {
+            margin-bottom: 20px;
+        }
+        .item-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 16px;
+        }
+        .setup-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 10px 12px;
+        }
+        .setup-row.is-retired {
+            opacity: 0.68;
+            background: #f3f4f3;
+        }
+        .setup-row-main {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 260px;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+        .setup-row-main input[type="text"] {
+            flex: 1 1 200px;
+            min-height: 38px;
+            padding: 6px 10px;
+        }
+        .setup-row-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .inline-add-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            padding-top: 12px;
+            border-top: 1px dashed var(--border-strong);
+        }
+        .inline-add-field {
+            flex: 1 1 180px;
+            min-width: 0;
+        }
+        .inline-check-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 9px;
+            padding: 7px 11px;
+            min-height: 38px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .inline-check-pill input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            min-height: 16px;
+            margin: 0;
+            accent-color: var(--nature-green);
+            cursor: pointer;
+        }
+        .rate-location-group {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 12px 14px;
+            background: var(--surface-subtle);
+            margin-bottom: 10px;
+        }
+        .rate-location-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 8px;
+        }
+        .rate-location-name {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: var(--tuxedo-black);
+        }
+        .rate-history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .rate-entry {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.07);
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: 0.87rem;
+            flex-wrap: wrap;
+        }
+        .rate-amount {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            color: var(--tuxedo-black);
+        }
+        .empty-hint {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            font-style: italic;
+            margin: 4px 0;
+        }
+    </style>
+</head>
+<body data-active-tab="studio" data-full-bleed="true">
+
+    <main class="page-shell-narrow setup-shell">
+        <div id="missingRatesAlert" class="setup-alert" role="alert"></div>
+
+        <!-- 1. TEACHING LOCATIONS -->
+        <section class="card setup-card">
+            <div class="card-header">
+                <div>
+                    <h1 class="card-title">1. Teaching Locations</h1>
+                    <p class="card-subtitle">Venues where you teach (e.g. Studio, Online, or schools). Retiring a venue hides it from new lessons while keeping past records intact.</p>
+                </div>
+            </div>
+
+            <div id="locationsList" class="item-list">
+                <p class="empty-hint">Loading locations...</p>
+            </div>
+
+            <form class="inline-add-bar" onsubmit="handleAddLocation(event)">
+                <div class="inline-add-field">
+                    <label class="form-label" for="newLocationName">Add Teaching Location</label>
+                    <input type="text" id="newLocationName" placeholder="e.g. St Mary's School" required>
+                </div>
+                <button type="submit" id="addLocationBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Location</button>
+            </form>
+        </section>
+
+        <!-- 2. HOURLY BILLING RATES -->
+        <section class="card setup-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">2. Hourly Billing Rates</h2>
+                    <p class="card-subtitle">Lesson fees are calculated automatically from the most recent rate effective on or before the lesson date.</p>
+                </div>
+            </div>
+
+            <div id="ratesList">
+                <p class="empty-hint">Loading billing rates...</p>
+            </div>
+
+            <form class="inline-add-bar" onsubmit="handleAddRate(event)" style="margin-top: 14px;">
+                <div class="inline-add-field">
+                    <label class="form-label" for="newRateLocation">Location</label>
+                    <select id="newRateLocation" required></select>
+                </div>
+                <div class="inline-add-field" style="max-width: 160px;">
+                    <label class="form-label" for="newRateAmount">Hourly Rate (£)</label>
+                    <input type="number" id="newRateAmount" step="0.01" min="0" placeholder="48.00" required>
+                </div>
+                <div class="inline-add-field" style="max-width: 180px;">
+                    <label class="form-label" for="newRateEffectiveFrom">Effective From</label>
+                    <input type="date" id="newRateEffectiveFrom" required>
+                </div>
+                <button type="submit" id="addRateBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Rate</button>
+            </form>
+        </section>
+
+        <!-- 3. ATTENDANCE & CANCELLATION RULES -->
+        <section class="card setup-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">3. Attendance &amp; Cancellation Rules</h2>
+                    <p class="card-subtitle">Control which lesson statuses are billed (and count toward annual payment plans) versus £0.00.</p>
+                </div>
+            </div>
+
+            <div id="rulesList" class="item-list">
+                <p class="empty-hint">Loading attendance rules...</p>
+            </div>
+
+            <form class="inline-add-bar" onsubmit="handleAddRule(event)">
+                <div class="inline-add-field">
+                    <label class="form-label" for="newRuleDescription">New Rule Label</label>
+                    <input type="text" id="newRuleDescription" placeholder="e.g. Teacher Cancelled" required>
+                </div>
+                <label class="inline-check-pill" style="min-height: 42px;">
+                    <input type="checkbox" id="newRuleBill">
+                    <span>Billable (charges fee)</span>
+                </label>
+                <button type="submit" id="addRuleBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Rule</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        let locations = [];
+        let billingRates = [];
+        let attendanceRules = [];
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function todayIsoDate() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        }
+
+        function formatDisplayDate(dateStr) {
+            if (!dateStr) return '—';
+            const d = new Date(`${String(dateStr).slice(0, 10)}T00:00:00`);
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+
+        async function loadSetupData() {
+            try {
+                const [locsRes, ratesRes, rulesRes] = await Promise.all([
+                    window.supabaseClient.from('locations').select('*').order('location_name'),
+                    window.supabaseClient.from('billing_rates').select('*').order('effective_from', { ascending: false }),
+                    window.supabaseClient.from('attendance_rules').select('*').order('id')
+                ]);
+
+                if (locsRes.error) throw locsRes.error;
+                if (ratesRes.error) throw ratesRes.error;
+                if (rulesRes.error) throw rulesRes.error;
+
+                locations = (locsRes.data || []).sort((a, b) => {
+                    const aActive = a.is_active !== false;
+                    const bActive = b.is_active !== false;
+                    if (aActive !== bActive) return aActive ? -1 : 1;
+                    return (a.location_name || '').localeCompare(b.location_name || '');
+                });
+                billingRates = ratesRes.data || [];
+                attendanceRules = (rulesRes.data || []).sort((a, b) => {
+                    const aActive = a.is_active !== false;
+                    const bActive = b.is_active !== false;
+                    if (aActive !== bActive) return aActive ? -1 : 1;
+                    return Number(a.id) - Number(b.id);
+                });
+
+                renderLocations();
+                renderRates();
+                renderRules();
+                updateMissingRatesAlert();
+            } catch (err) {
+                console.error('Studio Setup load error:', err);
+                notify('Could not load Studio Setup data: ' + err.message, 'error');
+            }
+        }
+
+        function updateMissingRatesAlert() {
+            const alertEl = document.getElementById('missingRatesAlert');
+            const today = todayIsoDate();
+            const activeLocs = locations.filter(l => l.is_active !== false);
+            const missing = activeLocs.filter(loc => {
+                return !billingRates.some(r => Number(r.location_id) === Number(loc.id) && String(r.effective_from).slice(0, 10) <= today);
+            });
+
+            if (missing.length > 0) {
+                const names = missing.map(m => m.location_name).join(', ');
+                alertEl.textContent = `⚠️ Hourly billing rate needed for: ${names}. Lessons logged at a location without an effective rate will be charged £0.00 until you add one below.`;
+                alertEl.style.display = 'block';
+            } else {
+                alertEl.style.display = 'none';
+            }
+        }
+
+        /* =====================================================================
+           1. Teaching Locations
+           ===================================================================== */
+
+        function renderLocations() {
+            const listEl = document.getElementById('locationsList');
+            const rateLocSelect = document.getElementById('newRateLocation');
+
+            const activeLocs = locations.filter(l => l.is_active !== false);
+            rateLocSelect.innerHTML = activeLocs.length > 0
+                ? activeLocs.map(l => `<option value="${Number(l.id)}">${escapeHtml(l.location_name)}</option>`).join('')
+                : '<option value="">-- Add an active location first --</option>';
+
+            if (locations.length === 0) {
+                listEl.innerHTML = '<p class="empty-hint">No teaching locations yet. Add one below (e.g. Studio or Online).</p>';
+                return;
+            }
+
+            listEl.innerHTML = locations.map(loc => {
+                const active = loc.is_active !== false;
+                const badge = active
+                    ? '<span class="pill pill-ok">Active</span>'
+                    : '<span class="pill pill-muted">Retired</span>';
+                const toggleBtn = active
+                    ? `<button type="button" class="btn btn-outline btn-xs" onclick="toggleLocationActive(${Number(loc.id)}, false)">Retire</button>`
+                    : `<button type="button" class="btn btn-secondary btn-xs" onclick="toggleLocationActive(${Number(loc.id)}, true)">Restore</button>`;
+
+                return `
+                    <div class="setup-row${active ? '' : ' is-retired'}" data-location-id="${Number(loc.id)}">
+                        <div class="setup-row-main">
+                            <input type="text" class="loc-name-input" value="${escapeHtml(loc.location_name)}" aria-label="Location name">
+                            ${badge}
+                        </div>
+                        <div class="setup-row-actions">
+                            <button type="button" class="btn btn-outline btn-xs" onclick="saveLocationName(${Number(loc.id)}, this)">Save Name</button>
+                            ${toggleBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleAddLocation(e) {
+            e.preventDefault();
+            const input = document.getElementById('newLocationName');
+            const btn = document.getElementById('addLocationBtn');
+            const name = input.value.trim();
+            if (!name) return;
+
+            btn.disabled = true;
+            try {
+                const { error } = await window.supabaseClient
+                    .from('locations')
+                    .insert([{ location_name: name, is_active: true }]);
+                if (error) throw error;
+                input.value = '';
+                await loadSetupData();
+                notify(`Location "${name}" added.`, 'success');
+            } catch (err) {
+                notify('Could not add location: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveLocationName(locId, btn) {
+            const row = btn.closest('.setup-row');
+            const newName = row.querySelector('.loc-name-input').value.trim();
+            if (!newName) {
+                notify('Location name cannot be blank.', 'error');
+                return;
+            }
+            btn.disabled = true;
+            try {
+                const { error } = await window.supabaseClient
+                    .from('locations')
+                    .update({ location_name: newName })
+                    .eq('id', locId);
+                if (error) throw error;
+                await loadSetupData();
+                notify('Location renamed.', 'success');
+            } catch (err) {
+                notify('Could not rename location: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function toggleLocationActive(locId, makeActive) {
+            const loc = locations.find(l => Number(l.id) === Number(locId));
+            if (!loc) return;
+
+            if (!makeActive) {
+                const ok = await window.StudioUI.confirmDialog({
+                    title: `Retire "${loc.location_name}"?`,
+                    message: 'Retired locations are hidden when logging new lessons or assigning new students, while all historical lessons and billing records stay intact. You can restore it anytime.',
+                    confirmText: 'Retire Location',
+                    cancelText: 'Keep Active'
+                });
+                if (!ok) return;
+            }
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('locations')
+                    .update({ is_active: makeActive })
+                    .eq('id', locId);
+                if (error) throw error;
+                await loadSetupData();
+                notify(makeActive ? `"${loc.location_name}" restored.` : `"${loc.location_name}" retired.`, 'success');
+            } catch (err) {
+                notify('Could not update location: ' + err.message, 'error');
+            }
+        }
+
+        /* =====================================================================
+           2. Hourly Billing Rates
+           ===================================================================== */
+
+        function renderRates() {
+            const container = document.getElementById('ratesList');
+            const today = todayIsoDate();
+
+            if (locations.length === 0) {
+                container.innerHTML = '<p class="empty-hint">Add a teaching location above first, then set its hourly rate here.</p>';
+                return;
+            }
+
+            const html = locations.map(loc => {
+                const locRates = billingRates
+                    .filter(r => Number(r.location_id) === Number(loc.id))
+                    .sort((a, b) => String(b.effective_from).localeCompare(String(a.effective_from)));
+
+                const activeRate = locRates.find(r => String(r.effective_from).slice(0, 10) <= today);
+                const locIsActive = loc.is_active !== false;
+
+                if (!locIsActive && locRates.length === 0) return '';
+
+                let currentBadge = '';
+                if (activeRate) {
+                    currentBadge = `<span class="pill pill-ok">Current: £${parseFloat(activeRate.hourly_rate).toFixed(2)} / hr</span>`;
+                } else if (locIsActive) {
+                    currentBadge = `<span class="pill pill-danger">No active rate (£0.00)</span>`;
+                } else {
+                    currentBadge = `<span class="pill pill-muted">Retired</span>`;
+                }
+
+                const entriesHtml = locRates.length > 0
+                    ? locRates.map(r => {
+                        const isCurrent = activeRate && Number(activeRate.rate_id) === Number(r.rate_id);
+                        const isFuture = String(r.effective_from).slice(0, 10) > today;
+                        const statusTag = isCurrent
+                            ? '<span class="pill pill-ok" style="padding:2px 8px;font-size:0.72rem;">Active</span>'
+                            : (isFuture ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">Upcoming</span>' : '<span class="pill pill-muted" style="padding:2px 8px;font-size:0.72rem;">Past</span>');
+
+                        return `
+                            <div class="rate-entry">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="rate-amount">£${parseFloat(r.hourly_rate).toFixed(2)} / hr</span>
+                                    <span style="color:var(--text-muted);">from ${escapeHtml(formatDisplayDate(r.effective_from))}</span>
+                                    ${statusTag}
+                                </div>
+                                <button type="button" class="btn btn-outline btn-xs" onclick="deleteRate(${Number(r.rate_id)}, '${escapeHtml(loc.location_name)}', '${escapeHtml(formatDisplayDate(r.effective_from))}')">🗑️ Delete</button>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<p class="empty-hint">No hourly rates set for this location yet.</p>';
+
+                return `
+                    <div class="rate-location-group">
+                        <div class="rate-location-header">
+                            <span class="rate-location-name">${escapeHtml(loc.location_name)}${locIsActive ? '' : ' (Retired)'}</span>
+                            ${currentBadge}
+                        </div>
+                        <div class="rate-history-list">${entriesHtml}</div>
+                    </div>
+                `;
+            }).join('');
+
+            container.innerHTML = html || '<p class="empty-hint">No hourly rates configured yet.</p>';
+        }
+
+        async function handleAddRate(e) {
+            e.preventDefault();
+            const locId = document.getElementById('newRateLocation').value;
+            const rateVal = parseFloat(document.getElementById('newRateAmount').value);
+            const effDate = document.getElementById('newRateEffectiveFrom').value;
+            const btn = document.getElementById('addRateBtn');
+
+            if (!locId || isNaN(rateVal) || rateVal < 0 || !effDate) {
+                notify('Please choose a location, valid hourly rate, and effective date.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            try {
+                const { error } = await window.supabaseClient
+                    .from('billing_rates')
+                    .insert([{
+                        location_id: parseInt(locId, 10),
+                        hourly_rate: rateVal,
+                        effective_from: effDate
+                    }]);
+                if (error) throw error;
+                document.getElementById('newRateAmount').value = '';
+                await loadSetupData();
+                notify(`Rate £${rateVal.toFixed(2)}/hr added.`, 'success');
+            } catch (err) {
+                notify('Could not add billing rate: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function deleteRate(rateId, locName, dateLabel) {
+            const ok = await window.StudioUI.confirmDialog({
+                title: 'Delete Hourly Rate?',
+                message: `Delete the rate for ${locName} effective from ${dateLabel}? Existing lessons keep their recorded fee unless edited.`,
+                confirmText: 'Delete Rate',
+                cancelText: 'Cancel',
+                danger: true
+            });
+            if (!ok) return;
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('billing_rates')
+                    .delete()
+                    .eq('rate_id', rateId);
+                if (error) throw error;
+                await loadSetupData();
+                notify('Billing rate deleted.', 'success');
+            } catch (err) {
+                notify('Could not delete billing rate: ' + err.message, 'error');
+            }
+        }
+
+        /* =====================================================================
+           3. Attendance & Cancellation Rules
+           ===================================================================== */
+
+        function renderRules() {
+            const listEl = document.getElementById('rulesList');
+            if (attendanceRules.length === 0) {
+                listEl.innerHTML = '<p class="empty-hint">No attendance rules found.</p>';
+                return;
+            }
+
+            listEl.innerHTML = attendanceRules.map(rule => {
+                const active = rule.is_active !== false;
+                const isPresentRule = (rule.description || '').toLowerCase().includes('present');
+                const toggleBtn = isPresentRule
+                    ? '<span class="pill pill-muted" title="Core Present rule stays active">Core</span>'
+                    : (active
+                        ? `<button type="button" class="btn btn-outline btn-xs" onclick="toggleRuleActive(${Number(rule.id)}, false)">Retire</button>`
+                        : `<button type="button" class="btn btn-secondary btn-xs" onclick="toggleRuleActive(${Number(rule.id)}, true)">Restore</button>`);
+
+                return `
+                    <div class="setup-row${active ? '' : ' is-retired'}" data-rule-id="${Number(rule.id)}">
+                        <div class="setup-row-main">
+                            <input type="text" class="rule-desc-input" value="${escapeHtml(rule.description)}" aria-label="Attendance rule label">
+                            <label class="inline-check-pill">
+                                <input type="checkbox" class="rule-bill-input" ${rule.bill === true ? 'checked' : ''}>
+                                <span>Billable</span>
+                            </label>
+                        </div>
+                        <div class="setup-row-actions">
+                            <button type="button" class="btn btn-outline btn-xs" onclick="saveRule(${Number(rule.id)}, this)">Save</button>
+                            ${toggleBtn}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function handleAddRule(e) {
+            e.preventDefault();
+            const descInput = document.getElementById('newRuleDescription');
+            const billInput = document.getElementById('newRuleBill');
+            const btn = document.getElementById('addRuleBtn');
+            const desc = descInput.value.trim();
+            if (!desc) return;
+
+            btn.disabled = true;
+            try {
+                const { error } = await window.supabaseClient
+                    .from('attendance_rules')
+                    .insert([{ description: desc, bill: billInput.checked, is_active: true }]);
+                if (error) throw error;
+                descInput.value = '';
+                billInput.checked = false;
+                await loadSetupData();
+                notify(`Attendance rule "${desc}" added.`, 'success');
+            } catch (err) {
+                notify('Could not add attendance rule: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function saveRule(ruleId, btn) {
+            const row = btn.closest('.setup-row');
+            const desc = row.querySelector('.rule-desc-input').value.trim();
+            const bill = row.querySelector('.rule-bill-input').checked;
+            if (!desc) {
+                notify('Rule label cannot be blank.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            try {
+                const { error } = await window.supabaseClient
+                    .from('attendance_rules')
+                    .update({ description: desc, bill })
+                    .eq('id', ruleId);
+                if (error) throw error;
+                await loadSetupData();
+                notify('Attendance rule updated.', 'success');
+            } catch (err) {
+                notify('Could not update attendance rule: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function toggleRuleActive(ruleId, makeActive) {
+            const rule = attendanceRules.find(r => Number(r.id) === Number(ruleId));
+            if (!rule) return;
+
+            if (!makeActive) {
+                const ok = await window.StudioUI.confirmDialog({
+                    title: `Retire "${rule.description}"?`,
+                    message: 'Retired rules are hidden when logging new lessons, while all past lessons keep their original attendance status.',
+                    confirmText: 'Retire Rule',
+                    cancelText: 'Keep Active'
+                });
+                if (!ok) return;
+            }
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('attendance_rules')
+                    .update({ is_active: makeActive })
+                    .eq('id', ruleId);
+                if (error) throw error;
+                await loadSetupData();
+                notify(makeActive ? `"${rule.description}" restored.` : `"${rule.description}" retired.`, 'success');
+            } catch (err) {
+                notify('Could not update rule: ' + err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('newRateEffectiveFrom').value = todayIsoDate();
+            loadSetupData();
+        });
+    </script>
+</body>
+</html>

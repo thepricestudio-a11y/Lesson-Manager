@@ -144,10 +144,24 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
   - `Buffer`: $\text{Available Slots} - \text{Needed}$.
 - **Sorting & Filtering:** Sorts most urgent pupils first (negative buffers / shortfalls at the top, followed by `0` or `+1` tight buffers, then comfortable buffers, then incomplete day/time slots), with filter pills for `All Plan Pupils`, `Shortfalls & Tight`, and `Missing Day/Time`.
 
-### 2.10 `customize.html` — Studio Customisation
-- **Purpose:** Live-preview theme and studio identity editor.
-- **Behaviour:** Lets each teacher pick from the 11 presets, customise studio name, 5 colour pickers, heading/body Google Fonts, 2–6 personal banner emojis, and `reply_to_email`. Upserts changes to `public.teacher_settings` (`onConflict: 'teacher_id,key'`) and updates `localStorage`.
+### 2.10 `customize.html` — Studio Appearance (`⚙️ Studio → Appearance`)
+- **Purpose:** Live-preview theme and studio identity editor (`data-active-tab="studio" data-full-bleed="true"`).
+- **Behaviour:** Lets each teacher pick from the 11 presets, customise studio name, 5 colour pickers, heading/body Google Fonts, 2–6 personal banner emojis, and `reply_to_email`. Upserts changes to `public.teacher_settings` (`onConflict: 'teacher_id,key'`), updates `localStorage`, and confirms with `StudioUI.showToast`.
 
-### 2.11 `admin-teachers.html` — Teacher Onboarding (Admin Only)
-- **Purpose:** Allows studio administrators (`is_admin = true` and `is_active = true`) to view all teacher accounts and create new teacher logins.
-- **Behaviour:** Invokes the `admin-create-teacher` Supabase Edge Function with the admin's Bearer JWT and displays any auto-generated temporary password once for secure sharing.
+### 2.11 `studio-setup.html` — Studio Setup (`⚙️ Studio → Studio Setup`)
+- **Purpose:** Self-service business configuration for independent teachers so new accounts can bill accurately with zero SQL.
+- **Behaviour:**
+  - Displays a top warning banner if any active teaching location has no effective hourly billing rate yet (`£0.00` guard).
+  - **Teaching Locations (`public.locations`):** Add, rename, soft-retire (`is_active = false`), or restore venues.
+  - **Hourly Billing Rates (`public.billing_rates`):** Grouped by location showing current active rate, full effective-date history, and add/delete controls.
+  - **Attendance & Cancellation Rules (`public.attendance_rules`):** Add, rename, toggle `bill = true/false`, and soft-retire/restore rules (preserving historical lessons).
+
+### 2.12 `account.html` — Teacher Account (`⚙️ Studio → Account`)
+- **Purpose:** Self-service profile & password management (`data-active-tab="studio" data-full-bleed="true"`).
+- **Behaviour:** Shows email, role, and status; lets teachers update their `public.teachers.display_name` and change their password via `supabaseClient.auth.updateUser({ password })` (minimum 8 characters + confirmation match).
+
+### 2.13 `admin-teachers.html` — Manage Teachers (`⚙️ Studio → Teachers`, Admin Only)
+- **Purpose:** Allows active studio administrators (`is_admin = true` and `is_active = true`) to create and manage teacher accounts.
+- **Behaviour:**
+  - **Create Teacher:** Invokes `admin-create-teacher` Edge Function and displays any auto-generated temporary password once with a one-click Copy button.
+  - **Manage Existing Teachers:** Invokes `admin-manage-teacher` Edge Function to **Deactivate / Reactivate** teachers (updating `teachers.is_active` and Supabase Auth ban status; prevents self-deactivation), **Send Reset Email** (`resetPasswordForEmail`), or **Generate Temporary Password** (`admin.updateUserById`).

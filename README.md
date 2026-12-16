@@ -111,7 +111,9 @@ Lesson-Manager/
 ├── availability.html              # "Not Teaching" calendar manager bridged to Google Calendar
 ├── plan-tracker.html              # Academic-year (1 Aug – 1 Aug) payment plan vs. available teaching slot analyser
 ├── customize.html                 # Per-teacher studio branding, colours, fonts, banner emojis & reply-to email editor
-├── admin-teachers.html            # Admin-only teacher account creation & directory (invokes admin-create-teacher)
+├── studio-setup.html              # Self-service Teaching Locations, Hourly Billing Rates & Attendance Rules manager
+├── account.html                   # Teacher profile display name & self-service Change Password page
+├── admin-teachers.html            # Admin-only teacher onboarding, deactivate/reactivate & password reset manager
 ├── sync_payments.py               # Python script run by schedule.yml for GoCardless sync & nightly PAYG charges
 └── README.md                      # Project overview & documentation entry point
 ```

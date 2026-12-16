@@ -1024,12 +1024,17 @@
                 const locSelect = document.getElementById('locationSelect');
                 const editLocSelect = document.getElementById('editLocation');
                 locations.forEach(l => {
-                    const opt = document.createElement('option');
-                    opt.value = l.id;
-                    opt.textContent = l.location_name;
-                    locSelect.appendChild(opt);
+                    const isActiveLoc = l.is_active !== false;
+                    if (isActiveLoc) {
+                        const opt = document.createElement('option');
+                        opt.value = l.id;
+                        opt.textContent = l.location_name;
+                        locSelect.appendChild(opt);
+                    }
 
-                    const eOpt = opt.cloneNode(true);
+                    const eOpt = document.createElement('option');
+                    eOpt.value = l.id;
+                    eOpt.textContent = isActiveLoc ? l.location_name : `${l.location_name} (Retired)`;
                     editLocSelect.appendChild(eOpt);
                 });
 
@@ -1037,12 +1042,13 @@
                 const cancelRuleSelect = document.getElementById('cancelRuleSelect');
                 const editAttSelect = document.getElementById('editAttendance');
                 attendanceRules.forEach(a => {
+                    const isActiveRule = a.is_active !== false;
                     const opt = document.createElement('option');
                     opt.value = a.id;
                     opt.textContent = a.description;
                     if ((a.description || '').toLowerCase().includes('present')) {
                         opt.selected = true;
-                    } else {
+                    } else if (isActiveRule) {
                         const cOpt = document.createElement('option');
                         cOpt.value = a.id;
                         cOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
@@ -1052,7 +1058,7 @@
 
                     const eOpt = document.createElement('option');
                     eOpt.value = a.id;
-                    eOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
+                    eOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})${isActiveRule ? '' : ' [Retired]'}`;
                     editAttSelect.appendChild(eOpt);
                 });
 

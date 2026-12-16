@@ -3,233 +3,198 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Manage Teachers</title>
+    <title>Manage Teachers — Studio Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
     <style>
-        :root {
-            --tuxedo-black: #1a1a1a;
-            --tuxedo-white: #ffffff;
-            --nature-green: #4a7c59;
-            --wood: #8b5a2b;
-            --bg: #f0f2f0;
-            --card-bg: #ffffff;
-            --text: #2c362c;
-            --border: #e0e0e0;
-            --font-heading: 'Merriweather', Georgia, serif;
-            --font-body: 'Nunito', system-ui, sans-serif;
+        .admin-shell {
+            padding-top: 8px;
+            padding-bottom: 48px;
         }
-        body {
-            font-family: var(--font-body);
-            padding: 20px;
-            max-width: 620px;
-            margin: 0 auto;
-            background: var(--bg);
-            color: var(--text);
-        }
-        .header-container {
-            text-align: center;
-            margin-bottom: 24px;
-        }
-        .emojis {
-            font-size: 2rem;
-            letter-spacing: 10px;
-            margin-bottom: 6px;
-        }
-        h1, h2, h3 {
-            font-family: var(--font-heading);
-            color: var(--tuxedo-black);
-            margin-top: 0;
-        }
-        .back-btn {
-            background: none;
-            border: none;
-            color: var(--nature-green);
-            font-weight: bold;
-            font-size: 16px;
-            cursor: pointer;
-            padding: 0;
+        .admin-card {
             margin-bottom: 20px;
-            width: auto;
-            box-shadow: none;
-        }
-        .back-btn:hover {
-            text-decoration: underline;
-            background: none;
-            transform: none;
-        }
-        .card {
-            background: var(--card-bg);
-            padding: 24px;
-            border-radius: 12px;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-            margin-bottom: 20px;
-            border-top: 6px solid var(--tuxedo-black);
-            border-bottom: 3px solid var(--wood);
-        }
-        label {
-            font-weight: 700;
-            color: var(--tuxedo-black);
-            display: block;
-            margin-top: 10px;
-        }
-        input {
-            width: 100%;
-            padding: 10px;
-            margin-top: 5px;
-            margin-bottom: 14px;
-            box-sizing: border-box;
-            border: 2px solid var(--border);
-            border-radius: 8px;
-            font-family: var(--font-body);
-            background: var(--tuxedo-white);
-        }
-        input:focus {
-            outline: none;
-            border-color: var(--tuxedo-black);
         }
         .hint {
-            font-size: 12px;
-            color: #556055;
-            margin-top: -10px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: -6px;
             margin-bottom: 14px;
-        }
-        button {
-            background: var(--tuxedo-black);
-            color: var(--tuxedo-white);
-            border: 2px solid var(--tuxedo-black);
-            padding: 12px 15px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-size: 15px;
-            font-weight: bold;
-            font-family: var(--font-body);
-            width: 100%;
-            transition: all 0.25s ease;
-        }
-        button:hover:not(:disabled) {
-            background: var(--nature-green);
-            border-color: var(--nature-green);
-        }
-        button:disabled {
-            opacity: 0.6;
-            cursor: not-allowed;
+            line-height: 1.45;
         }
         .status-box {
             margin-top: 14px;
             padding: 12px 14px;
-            border-radius: 8px;
-            font-size: 14px;
+            border-radius: 10px;
+            font-size: 0.88rem;
             line-height: 1.5;
             display: none;
         }
         .status-ok {
-            background: #eef5ef;
-            border: 1px solid #b8d8be;
+            background: var(--ok-bg);
+            border: 1px solid var(--ok-border);
             color: #14532d;
             display: block;
         }
         .status-err {
-            background: #fdecea;
-            border: 1px solid #f5c2c7;
+            background: var(--danger-bg);
+            border: 1px solid var(--danger-border);
             color: #842029;
             display: block;
+        }
+        .temp-pw-row {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 6px;
+            flex-wrap: wrap;
+        }
+        .temp-pw-code {
+            background: #ffffff;
+            border: 1px solid var(--ok-border);
+            padding: 3px 9px;
+            border-radius: 6px;
+            font-family: monospace;
+            font-size: 0.92rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            user-select: all;
         }
         .teacher-row {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            padding: 12px;
+            padding: 12px 14px;
             border: 1px solid var(--border);
-            border-radius: 8px;
+            border-radius: 10px;
             margin-bottom: 10px;
-            background: #fafafa;
-            gap: 10px;
+            background: var(--surface-subtle);
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .teacher-row.is-inactive {
+            opacity: 0.72;
+            background: #f4f4f4;
         }
         .teacher-row:last-child {
             margin-bottom: 0;
         }
+        .teacher-info {
+            min-width: 0;
+            flex: 1 1 220px;
+        }
+        .teacher-name-line {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            font-weight: 800;
+            color: var(--tuxedo-black);
+        }
         .teacher-meta {
-            font-size: 12.5px;
-            color: #556055;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 2px;
         }
-        .badge {
-            display: inline-block;
-            padding: 2px 8px;
-            border-radius: 999px;
-            font-size: 11px;
-            font-weight: 700;
-            margin-left: 6px;
-        }
-        .badge-admin {
-            background: #fef3c7;
-            color: #92400e;
-        }
-        .badge-active {
-            background: #dcfce7;
-            color: #166534;
-        }
-        .badge-inactive {
-            background: #fee2e2;
-            color: #991b1b;
+        .teacher-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
         }
     </style>
-    <link rel="stylesheet" href="css/studio.css">
 </head>
-<body>
+<body data-active-tab="studio" data-full-bleed="true">
 
-    <div class="header-container">
-        <div class="emojis" data-banner-emojis data-functional-emoji="🛡️" data-random-count="2">🛡️ 🎹 🌿</div>
-        <h1>Teacher Onboarding</h1>
-    </div>
-
-    <div id="accessCheckCard" class="card">
-        <p style="margin:0;">Checking admin permissions...</p>
-    </div>
-
-    <div id="deniedCard" class="card" style="display:none;">
-        <h3>Admin Access Only</h3>
-        <p style="margin-bottom:0;">This page is restricted to studio administrators.</p>
-    </div>
-
-    <div id="adminContent" style="display:none;">
-        <div class="card">
-            <h3>Add New Teacher</h3>
-            <form id="createTeacherForm" onsubmit="handleCreateTeacher(event)">
-                <label for="teacherEmail">Teacher Email</label>
-                <input type="email" id="teacherEmail" required placeholder="teacher@example.com">
-
-                <label for="teacherDisplayName">Display Name</label>
-                <input type="text" id="teacherDisplayName" required placeholder="e.g. Alex Morgan">
-
-                <label for="teacherPassword">Initial Password (Optional)</label>
-                <input type="text" id="teacherPassword" placeholder="Leave blank to auto-generate a strong password">
-                <div class="hint">Creates the login account and automatically seeds starter locations, attendance rules, and default theme settings.</div>
-
-                <button type="submit" id="createTeacherBtn">Create Teacher Account</button>
-            </form>
-            <div id="createStatus" class="status-box"></div>
+    <main class="page-shell-narrow admin-shell">
+        <div id="accessCheckCard" class="card admin-card">
+            <p style="margin: 0; color: var(--text-muted);">Checking admin permissions...</p>
         </div>
 
-        <div class="card">
-            <h3>Existing Teachers</h3>
-            <div id="teachersList">Loading teachers...</div>
+        <div id="deniedCard" class="card admin-card" style="display: none;">
+            <h1 class="card-title">Admin Access Only</h1>
+            <p style="margin: 8px 0 0; color: var(--text-muted);">This page is restricted to studio administrators.</p>
         </div>
-    </div>
+
+        <div id="adminContent" style="display: none;">
+            <section class="card admin-card">
+                <div class="card-header">
+                    <div>
+                        <h1 class="card-title">Add New Teacher</h1>
+                        <p class="card-subtitle">Creates a login account and automatically seeds starter locations, attendance rules, and default theme settings.</p>
+                    </div>
+                </div>
+
+                <form id="createTeacherForm" onsubmit="handleCreateTeacher(event)">
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="teacherEmail">Teacher Email *</label>
+                            <input type="email" id="teacherEmail" required placeholder="teacher@example.com">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="teacherDisplayName">Display Name *</label>
+                            <input type="text" id="teacherDisplayName" required placeholder="e.g. Alex Morgan">
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label" for="teacherPassword">Initial Password <span class="label-hint">(Optional)</span></label>
+                        <input type="text" id="teacherPassword" placeholder="Leave blank to auto-generate a strong password">
+                    </div>
+                    <p class="hint">Once signed in, the new teacher can set their own hourly billing rates in <strong>Studio Setup</strong> and replace their password in <strong>Account</strong>.</p>
+
+                    <button type="submit" id="createTeacherBtn" class="btn btn-primary btn-block">Create Teacher Account</button>
+                </form>
+                <div id="createStatus" class="status-box" role="status"></div>
+            </section>
+
+            <section class="card admin-card">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Existing Teachers</h2>
+                        <p class="card-subtitle">Deactivate or reactivate teacher access, send password reset emails, or issue a one-time temporary password.</p>
+                    </div>
+                </div>
+                <div id="manageStatus" class="status-box" role="status" style="margin-top: 0; margin-bottom: 14px;"></div>
+                <div id="teachersList">Loading teachers...</div>
+            </section>
+        </div>
+    </main>
 
     <script>
+        let currentAdminTeacherId = null;
+        let teachersData = [];
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
         function getFunctionsBaseUrl() {
             const rawUrl = window.supabaseClient?.supabaseUrl || '';
             return `${rawUrl.replace(/\/+$/, '')}/functions/v1`;
         }
 
-        function showStatus(type, html) {
-            const box = document.getElementById('createStatus');
+        function getResetRedirectUrl() {
+            try {
+                return new URL('index.html', window.location.href).href;
+            } catch (_) {
+                return window.location.origin;
+            }
+        }
+
+        function showBox(id, type, html) {
+            const box = document.getElementById(id);
             box.className = `status-box ${type === 'ok' ? 'status-ok' : 'status-err'}`;
             box.innerHTML = html;
         }
@@ -239,7 +204,17 @@
                 .replace(/&/g, '&amp;')
                 .replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;');
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        async function copyTempPassword(pw) {
+            try {
+                await navigator.clipboard.writeText(pw);
+                notify('Temporary password copied to clipboard.', 'success');
+            } catch (_) {
+                notify('Copy failed — please select and copy the password manually.', 'warn');
+            }
         }
 
         async function loadTeachersList() {
@@ -254,25 +229,155 @@
                 return;
             }
 
-            if (!data || data.length === 0) {
-                listEl.innerHTML = '<p style="margin:0;">No teachers found.</p>';
+            teachersData = data || [];
+
+            if (teachersData.length === 0) {
+                listEl.innerHTML = '<p style="margin:0;color:var(--text-muted);">No teachers found.</p>';
                 return;
             }
 
-            listEl.innerHTML = data.map((t) => {
-                const adminBadge = t.is_admin ? '<span class="badge badge-admin">Admin</span>' : '';
+            listEl.innerHTML = teachersData.map((t) => {
+                const isSelf = String(t.id) === String(currentAdminTeacherId);
+                const adminBadge = t.is_admin ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">Admin</span>' : '';
+                const selfBadge = isSelf ? '<span class="pill pill-muted" style="padding:2px 8px;font-size:0.72rem;">You</span>' : '';
                 const statusBadge = t.is_active
-                    ? '<span class="badge badge-active">Active</span>'
-                    : '<span class="badge badge-inactive">Inactive</span>';
+                    ? '<span class="pill pill-ok" style="padding:2px 8px;font-size:0.72rem;">Active</span>'
+                    : '<span class="pill pill-danger" style="padding:2px 8px;font-size:0.72rem;">Inactive</span>';
+
+                const toggleActiveBtn = isSelf
+                    ? ''
+                    : (t.is_active
+                        ? `<button type="button" class="btn btn-outline btn-xs" onclick="handleToggleTeacherActive('${escapeHtml(t.id)}', false)">Deactivate</button>`
+                        : `<button type="button" class="btn btn-secondary btn-xs" onclick="handleToggleTeacherActive('${escapeHtml(t.id)}', true)">Reactivate</button>`);
+
                 return `
-                    <div class="teacher-row">
-                        <div>
-                            <div><strong>${escapeHtml(t.display_name)}</strong>${adminBadge}${statusBadge}</div>
+                    <div class="teacher-row${t.is_active ? '' : ' is-inactive'}">
+                        <div class="teacher-info">
+                            <div class="teacher-name-line">
+                                <span>${escapeHtml(t.display_name)}</span>
+                                ${adminBadge}${statusBadge}${selfBadge}
+                            </div>
                             <div class="teacher-meta">${escapeHtml(t.email || 'No email')}</div>
+                        </div>
+                        <div class="teacher-actions">
+                            <button type="button" class="btn btn-outline btn-xs" onclick="handleSendResetEmail('${escapeHtml(t.id)}')" title="Email a password reset link">📧 Reset Email</button>
+                            <button type="button" class="btn btn-outline btn-xs" onclick="handleSetTempPassword('${escapeHtml(t.id)}')" title="Generate a new temporary password immediately">🔑 Temp Password</button>
+                            ${toggleActiveBtn}
                         </div>
                     </div>
                 `;
             }).join('');
+        }
+
+        async function callAdminManageTeacher(payload) {
+            const { data: { session }, error: sessionErr } = await window.supabaseClient.auth.getSession();
+            if (sessionErr || !session?.access_token) {
+                throw new Error('Your session has expired. Please sign in again.');
+            }
+
+            const fnUrl = `${getFunctionsBaseUrl()}/admin-manage-teacher`;
+            const res = await fetch(fnUrl, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${session.access_token}`
+                },
+                body: JSON.stringify(payload)
+            });
+
+            const json = await res.json();
+            if (!res.ok) {
+                throw new Error(json?.error || `Request failed (${res.status})`);
+            }
+            return json;
+        }
+
+        async function handleToggleTeacherActive(teacherId, makeActive) {
+            const teacher = teachersData.find(t => String(t.id) === String(teacherId));
+            if (!teacher) return;
+
+            const confirmed = await window.StudioUI.confirmDialog({
+                title: makeActive ? `Reactivate ${teacher.display_name}?` : `Deactivate ${teacher.display_name}?`,
+                message: makeActive
+                    ? `Restore sign-in and studio access for ${teacher.display_name} (${teacher.email})?`
+                    : `Deactivate ${teacher.display_name} (${teacher.email})? They will no longer be able to sign in or access their studio data until reactivated.`,
+                confirmText: makeActive ? 'Reactivate' : 'Deactivate',
+                cancelText: 'Cancel',
+                danger: !makeActive
+            });
+            if (!confirmed) return;
+
+            try {
+                await callAdminManageTeacher({
+                    action: 'set_active',
+                    teacher_id: teacherId,
+                    is_active: makeActive
+                });
+                await loadTeachersList();
+                notify(makeActive ? `${teacher.display_name} reactivated.` : `${teacher.display_name} deactivated.`, 'success');
+            } catch (err) {
+                console.error('Toggle teacher active error:', err);
+                notify(err.message, 'error');
+            }
+        }
+
+        async function handleSendResetEmail(teacherId) {
+            const teacher = teachersData.find(t => String(t.id) === String(teacherId));
+            if (!teacher) return;
+
+            const confirmed = await window.StudioUI.confirmDialog({
+                title: 'Send Password Reset Email?',
+                message: `Send a password reset link to ${teacher.display_name} at ${teacher.email}?`,
+                confirmText: 'Send Email',
+                cancelText: 'Cancel'
+            });
+            if (!confirmed) return;
+
+            try {
+                await callAdminManageTeacher({
+                    action: 'send_reset',
+                    teacher_id: teacherId,
+                    redirect_to: getResetRedirectUrl()
+                });
+                notify(`Password reset email sent to ${teacher.email}.`, 'success');
+            } catch (err) {
+                console.error('Send reset email error:', err);
+                notify(err.message, 'error');
+            }
+        }
+
+        async function handleSetTempPassword(teacherId) {
+            const teacher = teachersData.find(t => String(t.id) === String(teacherId));
+            if (!teacher) return;
+
+            const confirmed = await window.StudioUI.confirmDialog({
+                title: 'Generate Temporary Password?',
+                message: `Immediately replace ${teacher.display_name}'s password with a new random temporary password? Share it with them securely so they can sign in and change it under Studio → Account.`,
+                confirmText: 'Generate Password',
+                cancelText: 'Cancel',
+                danger: true
+            });
+            if (!confirmed) return;
+
+            try {
+                const res = await callAdminManageTeacher({
+                    action: 'set_temp_password',
+                    teacher_id: teacherId
+                });
+                const pw = res.temporary_password;
+                showBox('manageStatus', 'ok', `
+                    <div><strong>Temporary password generated for ${escapeHtml(teacher.display_name)} (${escapeHtml(teacher.email)}):</strong></div>
+                    <div class="temp-pw-row">
+                        <code class="temp-pw-code">${escapeHtml(pw)}</code>
+                        <button type="button" class="btn btn-outline btn-xs" onclick="copyTempPassword('${escapeHtml(pw)}')">📋 Copy</button>
+                    </div>
+                    <div style="font-size:0.8rem;margin-top:4px;">Shown once — share securely and ask them to update it in <strong>Studio → Account</strong>.</div>
+                `);
+                notify(`Temporary password set for ${teacher.display_name}.`, 'success');
+            } catch (err) {
+                console.error('Set temp password error:', err);
+                notify(err.message, 'error');
+            }
         }
 
         async function handleCreateTeacher(event) {
@@ -307,23 +412,27 @@
                 });
 
                 const payload = await res.json();
-                if (!res.ok || !payload.ok) {
-                    throw new Error(payload.error || 'Failed to create teacher account.');
+                if (!res.ok) {
+                    throw new Error(payload?.error || `Request failed (${res.status})`);
                 }
 
-                const tempPassLine = payload.temporary_password
-                    ? `<br><strong>Generated Password:</strong> <code>${escapeHtml(payload.temporary_password)}</code> (share securely and ask them to change it)`
-                    : '';
+                const tempPw = payload.temporary_password;
+                const pwHtml = tempPw
+                    ? `<div class="temp-pw-row"><span><strong>Temporary Password:</strong></span><code class="temp-pw-code">${escapeHtml(tempPw)}</code><button type="button" class="btn btn-outline btn-xs" onclick="copyTempPassword('${escapeHtml(tempPw)}')">📋 Copy</button></div><div style="font-size:0.8rem;margin-top:4px;">Save this now — it will not be shown again.</div>`
+                    : `<div style="margin-top:4px;">Password set to the custom value you entered.</div>`;
 
-                showStatus(
-                    'ok',
-                    `<strong>Teacher created:</strong> ${escapeHtml(payload.teacher?.display_name || displayName)} (${escapeHtml(email)})${tempPassLine}`
-                );
+                showBox('createStatus', 'ok', `
+                    <div>✅ <strong>${escapeHtml(payload.teacher?.display_name || displayName)}</strong> (${escapeHtml(email)}) created with starter defaults.</div>
+                    ${pwHtml}
+                `);
+                notify(`Teacher ${displayName} created!`, 'success');
 
                 document.getElementById('createTeacherForm').reset();
                 await loadTeachersList();
             } catch (err) {
-                showStatus('err', `<strong>Error:</strong> ${escapeHtml(err.message)}`);
+                console.error('Create teacher error:', err);
+                showBox('createStatus', 'err', `❌ ${escapeHtml(err.message)}`);
+                notify('Could not create teacher: ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
                 btn.textContent = 'Create Teacher Account';
@@ -338,14 +447,13 @@
             try {
                 const { data: { session } } = await window.supabaseClient.auth.getSession();
                 if (!session?.user) {
-                    checkCard.style.display = 'none';
-                    deniedCard.style.display = 'block';
+                    window.location.replace('index.html');
                     return;
                 }
 
                 const { data: teacher, error } = await window.supabaseClient
                     .from('teachers')
-                    .select('is_admin, is_active')
+                    .select('id, is_admin, is_active')
                     .eq('auth_user_id', session.user.id)
                     .maybeSingle();
 
@@ -356,10 +464,13 @@
                     return;
                 }
 
+                currentAdminTeacherId = teacher.id;
                 adminContent.style.display = 'block';
                 await loadTeachersList();
             } catch (err) {
-                checkCard.innerHTML = `<div class="status-box status-err">Permission check failed: ${escapeHtml(err.message)}</div>`;
+                console.error('Admin check failed:', err);
+                checkCard.style.display = 'none';
+                deniedCard.style.display = 'block';
             }
         }
 

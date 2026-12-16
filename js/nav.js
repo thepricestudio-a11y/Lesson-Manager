@@ -38,7 +38,7 @@
             label: 'Studio',
             emoji: '⚙️',
             href: 'customize.html',
-            match: ['customize.html', 'admin-teachers.html']
+            match: ['customize.html', 'studio-setup.html', 'account.html', 'admin-teachers.html']
         }
     ];
 
@@ -107,17 +107,15 @@
             return;
         }
 
-        if (activeId === 'studio' && (currentFile === 'customize.html' || currentFile === 'admin-teachers.html')) {
+        if (activeId === 'studio' && ['customize.html', 'studio-setup.html', 'account.html', 'admin-teachers.html'].includes(currentFile)) {
             const isAdmin = await isCurrentUserActiveAdmin();
-            if (!isAdmin && currentFile !== 'admin-teachers.html') {
-                // Single-tab studio settings until Stage 4 adds Studio Setup & Account tabs
-                return;
-            }
             const items = [
-                { emoji: '🎨', label: 'Appearance & Emojis', href: 'customize.html' }
+                { emoji: '🎨', label: 'Appearance', href: 'customize.html' },
+                { emoji: '🏫', label: 'Studio Setup', href: 'studio-setup.html' },
+                { emoji: '🔐', label: 'Account', href: 'account.html' }
             ];
             if (isAdmin) {
-                items.push({ emoji: '🛡️', label: 'Manage Teachers', href: 'admin-teachers.html' });
+                items.push({ emoji: '🛡️', label: 'Teachers', href: 'admin-teachers.html' });
             }
             const sub = buildSubTabBar(items, currentFile);
             headerEl.insertAdjacentElement('afterend', sub);
