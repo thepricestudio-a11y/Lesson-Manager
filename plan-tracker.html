@@ -182,6 +182,7 @@
                     window.supabaseClient
                         .from('pupils')
                         .select('pupil_id, pupil_name, customer, plan_lessons, lesson_day, lesson_time, default_duration')
+                        .eq('is_active', true)
                         .not('plan_lessons', 'is', null)
                         .order('pupil_name'),
                     window.supabaseClient

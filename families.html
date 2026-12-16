@@ -1,0 +1,1030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Families — Studio Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/bouncer.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/theme.js"></script>
+
+    <style>
+        .families-shell {
+            padding-top: 16px;
+            padding-bottom: 40px;
+        }
+        /* Left Directory Pane */
+        .directory-card {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        @media (min-width: 1024px) {
+            .directory-card {
+                position: sticky;
+                top: 82px;
+                max-height: calc(100vh - 104px);
+            }
+            body.xmas-mode .directory-card {
+                top: 96px;
+                max-height: calc(100vh - 118px);
+            }
+        }
+        .directory-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .directory-search-wrap {
+            position: relative;
+        }
+        .directory-filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+        .archive-toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            cursor: pointer;
+            font-weight: 700;
+            color: var(--text);
+            user-select: none;
+        }
+        .archive-toggle-label input[type="checkbox"] {
+            width: 16px;
+            height: 16px;
+            min-height: 16px;
+            margin: 0;
+            accent-color: var(--nature-green);
+            cursor: pointer;
+        }
+        .family-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            overflow-y: auto;
+            padding-right: 2px;
+        }
+        @media (max-width: 1023px) {
+            .family-list {
+                max-height: 290px;
+            }
+        }
+        .family-item {
+            width: 100%;
+            text-align: left;
+            background: var(--surface-subtle);
+            border: 1.5px solid var(--border);
+            border-left: 4px solid transparent;
+            border-radius: 10px;
+            padding: 10px 12px;
+            cursor: pointer;
+            font-family: var(--font-body);
+            color: var(--text);
+            transition: background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .family-item:hover {
+            background: #ffffff;
+            border-color: var(--border-strong);
+        }
+        .family-item.is-selected {
+            background: #ffffff;
+            border-color: var(--tuxedo-black);
+            border-left-color: var(--nature-green);
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+        }
+        .family-item.is-archived-family {
+            opacity: 0.72;
+        }
+        .family-item-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            margin-bottom: 4px;
+        }
+        .family-item-name {
+            font-weight: 800;
+            font-size: 0.92rem;
+            color: var(--tuxedo-black);
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .family-item-pupils {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-top: 4px;
+        }
+        .pupil-mini-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 0.74rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.09);
+            color: var(--text);
+        }
+        .pupil-mini-chip.is-archived {
+            background: #eeeeee;
+            color: #6b7280;
+            text-decoration: line-through;
+        }
+        .gc-dot {
+            font-size: 0.68rem;
+            font-weight: 800;
+            padding: 1px 6px;
+            border-radius: 999px;
+            flex-shrink: 0;
+        }
+        .gc-dot-ok {
+            background: var(--ok-bg);
+            color: #1e5631;
+            border: 1px solid var(--ok-border);
+        }
+        .gc-dot-missing {
+            background: var(--warn-bg);
+            color: var(--warn);
+            border: 1px solid var(--warn-border);
+        }
+
+        /* Right Detail Pane */
+        .detail-empty-card {
+            text-align: center;
+            padding: 48px 24px;
+            color: var(--text-muted);
+        }
+        .detail-header-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .section-divider {
+            font-family: var(--font-heading);
+            font-size: 0.98rem;
+            color: var(--tuxedo-black);
+            padding-bottom: 6px;
+            border-bottom: 2px solid var(--nature-green);
+            margin: 18px 0 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .section-divider:first-of-type {
+            margin-top: 4px;
+        }
+
+        /* Pupil Editor Cards */
+        .pupil-card {
+            background: var(--surface-subtle);
+            border: 1.5px solid var(--border);
+            border-left: 4px solid var(--nature-green);
+            border-radius: 12px;
+            padding: 15px 16px;
+            margin-bottom: 14px;
+            transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        }
+        .pupil-card.is-archived {
+            border-left-color: #9ca3af;
+            background: #f5f5f5;
+            opacity: 0.85;
+        }
+        .pupil-card.is-new-sibling {
+            border-left-color: var(--wood);
+            background: #fbfaf7;
+        }
+        .pupil-card.is-highlighted {
+            border-color: var(--nature-green);
+            box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.22);
+        }
+        .pupil-card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 12px;
+        }
+        .pupil-card-title {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 0.96rem;
+            color: var(--tuxedo-black);
+        }
+        .pupil-card-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+        .add-sibling-dashed {
+            width: 100%;
+            background: transparent;
+            border: 2px dashed var(--nature-green);
+            color: var(--nature-green);
+            border-radius: 10px;
+            padding: 11px 14px;
+            min-height: 44px;
+            font-family: var(--font-body);
+            font-size: 0.9rem;
+            font-weight: 800;
+            cursor: pointer;
+            margin-bottom: 16px;
+            transition: background-color 0.15s ease;
+        }
+        .add-sibling-dashed:hover {
+            background: var(--ok-bg);
+        }
+        .save-bar {
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 8px;
+        }
+        .directory-empty {
+            padding: 20px 12px;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.86rem;
+        }
+    </style>
+</head>
+<body data-active-tab="families" data-full-bleed="true">
+
+    <main class="page-shell families-shell">
+        <div class="split-families">
+
+            <!-- LEFT PANE: FAMILY DIRECTORY -->
+            <aside class="card directory-card" aria-label="Families Directory">
+                <div class="directory-header">
+                    <div>
+                        <h1 class="card-title" style="font-size: 1.15rem;">Families</h1>
+                        <p class="card-subtitle" id="directoryCountText">Loading families...</p>
+                    </div>
+                    <button type="button" id="newFamilyBtn" class="btn btn-primary btn-sm" onclick="startNewFamilyMode()">+ New Family</button>
+                </div>
+
+                <div class="directory-search-wrap">
+                    <label for="familySearch" class="form-label" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Search families</label>
+                    <input type="text" id="familySearch" placeholder="Search parent, email, or student..." oninput="renderFamilyList()">
+                </div>
+
+                <div class="directory-filter-row">
+                    <label class="archive-toggle-label">
+                        <input type="checkbox" id="showArchivedToggle" onchange="renderFamilyList()">
+                        <span>Show archived</span>
+                    </label>
+                    <span id="archivedCountHint"></span>
+                </div>
+
+                <div id="familyList" class="family-list" role="listbox" aria-label="Families list"></div>
+            </aside>
+
+            <!-- RIGHT PANE: EDIT FAMILY OR NEW FAMILY -->
+            <section id="detailPane" aria-live="polite">
+
+                <!-- EMPTY STATE -->
+                <div id="detailEmptyState" class="card detail-empty-card">
+                    <h2 style="font-size: 1.2rem; margin-bottom: 6px;">Select a Family</h2>
+                    <p style="margin: 0 auto 16px; max-width: 420px; font-size: 0.92rem;">
+                        Choose a parent on the left to view or update their contact details, weekly lesson slots, payment plans, or add siblings.
+                    </p>
+                    <button type="button" class="btn btn-secondary" onclick="startNewFamilyMode()">+ Add New Family</button>
+                </div>
+
+                <!-- EDIT EXISTING FAMILY FORM -->
+                <form id="editFamilyForm" class="card" style="display: none;" onsubmit="saveExistingFamily(event)">
+                    <div class="card-header" style="margin-bottom: 6px;">
+                        <div>
+                            <h2 class="card-title" id="editFamilyHeading">Family Details</h2>
+                            <p class="card-subtitle" id="editFamilySubheading"></p>
+                        </div>
+                        <div class="detail-header-actions">
+                            <a id="openStatementLink" href="billing.html" target="_blank" rel="noopener" class="btn btn-outline btn-sm">💰 Statement ↗</a>
+                            <button type="button" class="btn btn-secondary btn-sm" onclick="addInlineSiblingCard()">+ Add Sibling / Student</button>
+                        </div>
+                    </div>
+
+                    <input type="hidden" id="editCustomerId">
+
+                    <div class="section-divider"><span>Parent / Biller Details</span></div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="editGivenName">First Name *</label>
+                            <input type="text" id="editGivenName" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editFamilyName">Last Name *</label>
+                            <input type="text" id="editFamilyName" required>
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="editEmail">Email Address *</label>
+                            <input type="email" id="editEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="editPhone">Phone Number</label>
+                            <input type="tel" id="editPhone">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="editGocardlessId">GoCardless Customer ID <span class="label-hint">(Optional — starts with CU...)</span></label>
+                        <input type="text" id="editGocardlessId" placeholder="CU...">
+                    </div>
+
+                    <div class="section-divider">
+                        <span>Students</span>
+                        <span id="editStudentsCount" class="pill pill-muted"></span>
+                    </div>
+
+                    <div id="editStudentsContainer"></div>
+
+                    <button type="button" class="add-sibling-dashed" onclick="addInlineSiblingCard()">+ Add Sibling / Student</button>
+
+                    <div class="save-bar">
+                        <button type="submit" id="editSaveBtn" class="btn btn-primary">Save Family Changes</button>
+                    </div>
+                </form>
+
+                <!-- CREATE NEW FAMILY FORM -->
+                <form id="newFamilyForm" class="card" style="display: none;" onsubmit="saveNewFamily(event)">
+                    <div class="card-header" style="margin-bottom: 6px;">
+                        <div>
+                            <h2 class="card-title">New Family</h2>
+                            <p class="card-subtitle">Create a parent/biller account and enrol one or more students</p>
+                        </div>
+                        <button type="button" class="btn btn-outline btn-sm" onclick="cancelNewFamilyMode()">Cancel</button>
+                    </div>
+
+                    <div class="section-divider"><span>Parent / Biller Details</span></div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="newGivenName">First Name *</label>
+                            <input type="text" id="newGivenName" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newFamilyName">Last Name *</label>
+                            <input type="text" id="newFamilyName" required>
+                        </div>
+                    </div>
+                    <div class="form-grid-2">
+                        <div class="form-group">
+                            <label class="form-label" for="newEmail">Email Address * <span class="label-hint">(Used for GoCardless Sync)</span></label>
+                            <input type="email" id="newEmail" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="newPhone">Phone Number</label>
+                            <input type="tel" id="newPhone">
+                        </div>
+                    </div>
+                    <div class="form-group" style="max-width: 240px;">
+                        <label class="form-label" for="newStartingBalance">Starting Balance (£) *</label>
+                        <input type="number" id="newStartingBalance" step="0.01" value="0.00" required>
+                    </div>
+
+                    <div class="section-divider"><span>Student Details</span></div>
+                    <div id="newStudentsContainer"></div>
+
+                    <button type="button" class="add-sibling-dashed" onclick="addNewFamilyStudentCard(true)">+ Add Another Student</button>
+
+                    <div class="save-bar">
+                        <button type="button" class="btn btn-outline" onclick="cancelNewFamilyMode()">Cancel</button>
+                        <button type="submit" id="newSaveBtn" class="btn btn-primary">Create Family</button>
+                    </div>
+                </form>
+
+            </section>
+        </div>
+    </main>
+
+    <script>
+        const DAYS_OF_WEEK = [
+            { val: 1, label: 'Monday', short: 'Mon' },
+            { val: 2, label: 'Tuesday', short: 'Tue' },
+            { val: 3, label: 'Wednesday', short: 'Wed' },
+            { val: 4, label: 'Thursday', short: 'Thu' },
+            { val: 5, label: 'Friday', short: 'Fri' },
+            { val: 6, label: 'Saturday', short: 'Sat' },
+            { val: 0, label: 'Sunday', short: 'Sun' }
+        ];
+
+        let locationsList = [];
+        let customersList = [];
+        let pupilsList = [];
+        let selectedCustomerId = null;
+        let highlightedPupilId = null;
+        let isNewFamilyMode = false;
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function isPupilActive(pupil) {
+            return pupil && pupil.is_active !== false;
+        }
+
+        function formatSlotShort(pupil) {
+            const hasDay = pupil.lesson_day !== null && pupil.lesson_day !== undefined;
+            const hasTime = Boolean(pupil.lesson_time);
+            if (!hasDay || !hasTime) return '';
+            const dayObj = DAYS_OF_WEEK.find(d => d.val === Number(pupil.lesson_day));
+            return `${dayObj ? dayObj.short : ''} ${String(pupil.lesson_time).slice(0, 5)}`.trim();
+        }
+
+        function buildLocationOptionsHtml(selectedId = null) {
+            let html = '<option value="">-- None --</option>';
+            locationsList.forEach(l => {
+                const sel = (selectedId !== null && selectedId !== undefined && Number(l.id) === Number(selectedId)) ? 'selected' : '';
+                html += `<option value="${escapeHtml(l.id)}" ${sel}>${escapeHtml(l.location_name)}</option>`;
+            });
+            return html;
+        }
+
+        function buildDayOptionsHtml(selectedDay = null) {
+            let html = '<option value="">-- Not Set --</option>';
+            DAYS_OF_WEEK.forEach(d => {
+                const sel = (selectedDay !== null && selectedDay !== undefined && Number(selectedDay) === d.val) ? 'selected' : '';
+                html += `<option value="${d.val}" ${sel}>${d.label}</option>`;
+            });
+            return html;
+        }
+
+        async function loadAllData() {
+            const [locsRes, custsRes, pupilsRes] = await Promise.all([
+                window.supabaseClient.from('locations').select('*').order('location_name'),
+                window.supabaseClient.from('customers').select('*').order('family_name'),
+                window.supabaseClient.from('pupils').select('*').order('pupil_name')
+            ]);
+
+            if (locsRes.error) throw locsRes.error;
+            if (custsRes.error) throw custsRes.error;
+            if (pupilsRes.error) throw pupilsRes.error;
+
+            locationsList = locsRes.data || [];
+            customersList = custsRes.data || [];
+            pupilsList = pupilsRes.data || [];
+        }
+
+        function getPupilsForCustomer(customerId) {
+            return pupilsList
+                .filter(p => String(p.customer) === String(customerId))
+                .sort((a, b) => {
+                    if (isPupilActive(a) !== isPupilActive(b)) {
+                        return isPupilActive(a) ? -1 : 1;
+                    }
+                    return (a.pupil_name || '').localeCompare(b.pupil_name || '');
+                });
+        }
+
+        function renderFamilyList() {
+            const listEl = document.getElementById('familyList');
+            const query = (document.getElementById('familySearch').value || '').trim().toLowerCase();
+            const showArchived = document.getElementById('showArchivedToggle').checked;
+
+            const totalArchivedPupils = pupilsList.filter(p => !isPupilActive(p)).length;
+            const archivedHint = document.getElementById('archivedCountHint');
+            archivedHint.textContent = totalArchivedPupils > 0
+                ? `${totalArchivedPupils} archived student${totalArchivedPupils === 1 ? '' : 's'}`
+                : '';
+
+            const visibleCustomers = customersList.filter(c => {
+                const cPupils = getPupilsForCustomer(c.id);
+                const hasActivePupils = cPupils.some(isPupilActive);
+                const isArchivedOnlyFamily = cPupils.length > 0 && !hasActivePupils;
+
+                if (!showArchived && isArchivedOnlyFamily) {
+                    return false;
+                }
+
+                if (!query) return true;
+
+                const parentHaystack = `${c.given_name || ''} ${c.family_name || ''} ${c.email || ''} ${c.phone_number || ''}`.toLowerCase();
+                if (parentHaystack.includes(query)) return true;
+
+                return cPupils.some(p => {
+                    if (!showArchived && !isPupilActive(p)) return false;
+                    return `${p.pupil_name || ''} ${p.email || ''}`.toLowerCase().includes(query);
+                });
+            });
+
+            const countEl = document.getElementById('directoryCountText');
+            countEl.textContent = `${visibleCustomers.length} ${visibleCustomers.length === 1 ? 'family' : 'families'}`;
+
+            if (visibleCustomers.length === 0) {
+                listEl.innerHTML = `<div class="directory-empty">${query ? 'No matching families found.' : 'No families yet. Click "+ New Family" to get started.'}</div>`;
+                return;
+            }
+
+            listEl.innerHTML = visibleCustomers.map(c => {
+                const cPupils = getPupilsForCustomer(c.id);
+                const shownPupils = showArchived ? cPupils : cPupils.filter(isPupilActive);
+                const isSelected = !isNewFamilyMode && String(selectedCustomerId) === String(c.id);
+                const isArchivedOnly = cPupils.length > 0 && !cPupils.some(isPupilActive);
+
+                const gcBadge = c.gocardless_id
+                    ? `<span class="gc-dot gc-dot-ok" title="GoCardless ID linked">GC</span>`
+                    : `<span class="gc-dot gc-dot-missing" title="No GoCardless ID linked yet">No GC</span>`;
+
+                const chipsHtml = shownPupils.length > 0
+                    ? shownPupils.map(p => {
+                        const slot = formatSlotShort(p);
+                        const archived = !isPupilActive(p);
+                        return `<span class="pupil-mini-chip${archived ? ' is-archived' : ''}">${escapeHtml(p.pupil_name)}${slot && !archived ? ` · ${escapeHtml(slot)}` : ''}${archived ? ' (Archived)' : ''}</span>`;
+                    }).join('')
+                    : `<span class="pupil-mini-chip" style="color:var(--text-muted);font-style:italic;">No active students</span>`;
+
+                return `
+                    <button type="button"
+                        class="family-item${isSelected ? ' is-selected' : ''}${isArchivedOnly ? ' is-archived-family' : ''}"
+                        role="option"
+                        aria-selected="${isSelected ? 'true' : 'false'}"
+                        onclick="selectCustomer('${escapeHtml(c.id)}')">
+                        <div class="family-item-top">
+                            <span class="family-item-name">${escapeHtml(c.family_name || '')}, ${escapeHtml(c.given_name || '')}</span>
+                            ${gcBadge}
+                        </div>
+                        <div class="family-item-pupils">${chipsHtml}</div>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function createPupilCardElement(pupil = null, isNewSibling = false) {
+            const active = pupil ? isPupilActive(pupil) : true;
+            const isHighlighted = pupil && highlightedPupilId && String(pupil.pupil_id) === String(highlightedPupilId);
+            const lessonTimeVal = (pupil && pupil.lesson_time) ? String(pupil.lesson_time).slice(0, 5) : '';
+            const planLessonsVal = (pupil && pupil.plan_lessons !== null && pupil.plan_lessons !== undefined) ? pupil.plan_lessons : '';
+
+            const card = document.createElement('div');
+            card.className = `pupil-card${!active ? ' is-archived' : ''}${isNewSibling ? ' is-new-sibling' : ''}${isHighlighted ? ' is-highlighted' : ''}`;
+            if (pupil) {
+                card.dataset.pupilId = pupil.pupil_id;
+                card.dataset.isActive = active ? 'true' : 'false';
+            } else {
+                card.dataset.isNew = 'true';
+            }
+
+            let actionsHtml = '';
+            if (isNewSibling) {
+                actionsHtml = `<button type="button" class="btn btn-outline btn-xs" onclick="this.closest('.pupil-card').remove(); updateEditStudentsCount();">✕ Remove</button>`;
+            } else if (pupil) {
+                const teachLink = active
+                    ? `<a href="logger.html?pupilId=${encodeURIComponent(pupil.pupil_id)}" class="btn btn-outline btn-xs" title="Open in Teach workspace">📝 Teach ↗</a>`
+                    : '';
+                const archiveBtn = active
+                    ? `<button type="button" class="btn btn-outline btn-xs" onclick="togglePupilArchive(${Number(pupil.pupil_id)}, false)">Archive</button>`
+                    : `<button type="button" class="btn btn-secondary btn-xs" onclick="togglePupilArchive(${Number(pupil.pupil_id)}, true)">Restore</button>`;
+                actionsHtml = `${teachLink}${archiveBtn}`;
+            }
+
+            const statusPill = isNewSibling
+                ? `<span class="pill pill-warn">New Student</span>`
+                : (active ? `<span class="pill pill-ok">Active</span>` : `<span class="pill pill-muted">Archived</span>`);
+
+            card.innerHTML = `
+                <div class="pupil-card-header">
+                    <div class="pupil-card-title">
+                        <span>${pupil ? escapeHtml(pupil.pupil_name) : 'New Student'}</span>
+                        ${statusPill}
+                    </div>
+                    <div class="pupil-card-actions">${actionsHtml}</div>
+                </div>
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label">Student Name *</label>
+                        <input type="text" class="p-name" value="${escapeHtml(pupil?.pupil_name || '')}" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Student Email <span class="label-hint">${isNewSibling ? '(Blank = Parent email)' : ''}</span></label>
+                        <input type="email" class="p-email" value="${escapeHtml(pupil?.email || '')}">
+                    </div>
+                </div>
+                <div class="form-grid-3">
+                    <div class="form-group">
+                        <label class="form-label">Default Location</label>
+                        <select class="p-loc">${buildLocationOptionsHtml(pupil?.default_location_id ?? null)}</select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Duration (mins)</label>
+                        <input type="number" class="p-dur" min="5" step="5" value="${escapeHtml(pupil?.default_duration ?? 30)}">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Plan Lessons / Yr</label>
+                        <input type="number" class="p-plan-lessons" min="0" placeholder="Ad-hoc" value="${escapeHtml(planLessonsVal)}">
+                    </div>
+                </div>
+                <div class="form-grid-2" style="margin-bottom: 0;">
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label">Normal Lesson Day</label>
+                        <select class="p-day">${buildDayOptionsHtml(pupil?.lesson_day ?? null)}</select>
+                    </div>
+                    <div class="form-group" style="margin-bottom: 0;">
+                        <label class="form-label">Normal Lesson Time</label>
+                        <input type="time" class="p-time" value="${escapeHtml(lessonTimeVal)}">
+                    </div>
+                </div>
+            `;
+            return card;
+        }
+
+        function updateEditStudentsCount() {
+            const container = document.getElementById('editStudentsContainer');
+            const total = container.querySelectorAll('.pupil-card').length;
+            document.getElementById('editStudentsCount').textContent = `${total} ${total === 1 ? 'student' : 'students'}`;
+        }
+
+        function selectCustomer(customerId, scrollToPupilId = null) {
+            const customer = customersList.find(c => String(c.id) === String(customerId));
+            if (!customer) return;
+
+            isNewFamilyMode = false;
+            selectedCustomerId = customer.id;
+            highlightedPupilId = scrollToPupilId;
+
+            document.getElementById('detailEmptyState').style.display = 'none';
+            document.getElementById('newFamilyForm').style.display = 'none';
+            document.getElementById('editFamilyForm').style.display = 'block';
+
+            document.getElementById('editCustomerId').value = customer.id;
+            document.getElementById('editFamilyHeading').textContent = `${customer.given_name || ''} ${customer.family_name || ''}`.trim() || 'Family Details';
+            document.getElementById('editFamilySubheading').textContent = customer.email || '';
+            document.getElementById('openStatementLink').href = `statement.html?customerId=${encodeURIComponent(customer.id)}`;
+
+            document.getElementById('editGivenName').value = customer.given_name || '';
+            document.getElementById('editFamilyName').value = customer.family_name || '';
+            document.getElementById('editEmail').value = customer.email || '';
+            document.getElementById('editPhone').value = customer.phone_number || '';
+            document.getElementById('editGocardlessId').value = customer.gocardless_id || '';
+
+            const cPupils = getPupilsForCustomer(customer.id);
+            const container = document.getElementById('editStudentsContainer');
+            container.innerHTML = '';
+
+            if (cPupils.length === 0) {
+                container.innerHTML = `<p style="color:var(--text-muted);font-size:0.88rem;margin:0 0 14px;">No students linked to this account yet. Click "+ Add Sibling / Student" below to add one.</p>`;
+            } else {
+                cPupils.forEach(p => container.appendChild(createPupilCardElement(p, false)));
+            }
+
+            updateEditStudentsCount();
+            renderFamilyList();
+
+            if (scrollToPupilId) {
+                const targetCard = container.querySelector(`.pupil-card[data-pupil-id="${scrollToPupilId}"]`);
+                if (targetCard) {
+                    setTimeout(() => targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+                }
+            }
+        }
+
+        function addInlineSiblingCard() {
+            const container = document.getElementById('editStudentsContainer');
+            const emptyMsg = container.querySelector('p');
+            if (emptyMsg) emptyMsg.remove();
+
+            const card = createPupilCardElement(null, true);
+            container.appendChild(card);
+            updateEditStudentsCount();
+            card.querySelector('.p-name').focus();
+        }
+
+        async function togglePupilArchive(pupilId, makeActive) {
+            const pupil = pupilsList.find(p => Number(p.pupil_id) === Number(pupilId));
+            if (!pupil) return;
+
+            if (!makeActive) {
+                const confirmed = await window.StudioUI.confirmDialog({
+                    title: `Archive ${pupil.pupil_name}?`,
+                    message: `${pupil.pupil_name} will be hidden from the Teach dropdown and Schedule Plan Tracker. All past lessons, statements, and payment history are safely kept and you can restore them anytime.`,
+                    confirmText: 'Archive Student',
+                    cancelText: 'Cancel',
+                    danger: false
+                });
+                if (!confirmed) return;
+            }
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('pupils')
+                    .update({ is_active: makeActive })
+                    .eq('pupil_id', pupilId);
+
+                if (error) throw error;
+
+                pupil.is_active = makeActive;
+                notify(makeActive ? `${pupil.pupil_name} restored to active students.` : `${pupil.pupil_name} archived.`, 'success');
+                selectCustomer(selectedCustomerId);
+            } catch (err) {
+                console.error('Archive toggle error:', err);
+                notify('Could not update student status: ' + err.message, 'error');
+            }
+        }
+
+        async function saveExistingFamily(e) {
+            e.preventDefault();
+            const btn = document.getElementById('editSaveBtn');
+            const customerId = document.getElementById('editCustomerId').value;
+            if (!customerId) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const parentEmail = document.getElementById('editEmail').value.trim();
+                const custUpdate = {
+                    given_name: document.getElementById('editGivenName').value.trim(),
+                    family_name: document.getElementById('editFamilyName').value.trim(),
+                    email: parentEmail,
+                    phone_number: document.getElementById('editPhone').value.trim(),
+                    gocardless_id: document.getElementById('editGocardlessId').value.trim() || null
+                };
+
+                if (!custUpdate.given_name || !custUpdate.family_name || !custUpdate.email) {
+                    throw new Error('Please fill in First Name, Last Name, and Email.');
+                }
+
+                const { error: custErr } = await window.supabaseClient
+                    .from('customers')
+                    .update(custUpdate)
+                    .eq('id', customerId);
+                if (custErr) throw custErr;
+
+                const cards = Array.from(document.querySelectorAll('#editStudentsContainer .pupil-card'));
+                const updatePromises = [];
+                const pupilsToInsert = [];
+
+                cards.forEach(card => {
+                    const name = card.querySelector('.p-name').value.trim();
+                    if (!name) return;
+
+                    const emailRaw = card.querySelector('.p-email').value.trim();
+                    const locVal = card.querySelector('.p-loc').value;
+                    const durVal = card.querySelector('.p-dur').value;
+                    const dayVal = card.querySelector('.p-day').value;
+                    const timeVal = card.querySelector('.p-time').value;
+                    const planVal = card.querySelector('.p-plan-lessons').value;
+
+                    const fields = {
+                        pupil_name: name,
+                        email: emailRaw || parentEmail,
+                        default_location_id: locVal ? parseInt(locVal, 10) : null,
+                        default_duration: durVal ? parseInt(durVal, 10) : 30,
+                        lesson_day: dayVal !== '' ? parseInt(dayVal, 10) : null,
+                        lesson_time: timeVal || null,
+                        plan_lessons: planVal !== '' ? parseInt(planVal, 10) : null
+                    };
+
+                    if (card.dataset.isNew === 'true') {
+                        pupilsToInsert.push({
+                            ...fields,
+                            customer: customerId,
+                            is_active: true
+                        });
+                    } else if (card.dataset.pupilId) {
+                        updatePromises.push(
+                            window.supabaseClient
+                                .from('pupils')
+                                .update(fields)
+                                .eq('pupil_id', card.dataset.pupilId)
+                        );
+                    }
+                });
+
+                const updateResults = await Promise.all(updatePromises);
+                for (const res of updateResults) {
+                    if (res.error) throw res.error;
+                }
+
+                if (pupilsToInsert.length > 0) {
+                    const { error: insErr } = await window.supabaseClient
+                        .from('pupils')
+                        .insert(pupilsToInsert);
+                    if (insErr) throw insErr;
+                }
+
+                await loadAllData();
+                selectCustomer(customerId);
+                notify('Family details saved!', 'success');
+            } catch (err) {
+                console.error('Save family error:', err);
+                notify('Could not save family: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Family Changes';
+            }
+        }
+
+        /* =====================================================================
+           New Family Creation Mode
+           ===================================================================== */
+
+        function addNewFamilyStudentCard(removable = false) {
+            const container = document.getElementById('newStudentsContainer');
+            const card = createPupilCardElement(null, true);
+            if (!removable) {
+                const removeBtn = card.querySelector('.pupil-card-actions button');
+                if (removeBtn) removeBtn.remove();
+            }
+            container.appendChild(card);
+        }
+
+        function startNewFamilyMode() {
+            isNewFamilyMode = true;
+            highlightedPupilId = null;
+
+            document.getElementById('detailEmptyState').style.display = 'none';
+            document.getElementById('editFamilyForm').style.display = 'none';
+            const form = document.getElementById('newFamilyForm');
+            form.reset();
+            document.getElementById('newStartingBalance').value = '0.00';
+
+            const container = document.getElementById('newStudentsContainer');
+            container.innerHTML = '';
+            addNewFamilyStudentCard(false);
+
+            form.style.display = 'block';
+            renderFamilyList();
+            document.getElementById('newGivenName').focus();
+        }
+
+        function cancelNewFamilyMode() {
+            isNewFamilyMode = false;
+            document.getElementById('newFamilyForm').style.display = 'none';
+            if (selectedCustomerId && customersList.some(c => String(c.id) === String(selectedCustomerId))) {
+                selectCustomer(selectedCustomerId);
+            } else {
+                document.getElementById('detailEmptyState').style.display = 'block';
+                renderFamilyList();
+            }
+        }
+
+        async function saveNewFamily(e) {
+            e.preventDefault();
+            const btn = document.getElementById('newSaveBtn');
+            btn.disabled = true;
+            btn.textContent = 'Creating...';
+
+            try {
+                const given_name = document.getElementById('newGivenName').value.trim();
+                const family_name = document.getElementById('newFamilyName').value.trim();
+                const email = document.getElementById('newEmail').value.trim();
+                const phone_number = document.getElementById('newPhone').value.trim();
+                const starting_balance = parseFloat(document.getElementById('newStartingBalance').value) || 0.00;
+
+                if (!given_name || !family_name || !email) {
+                    throw new Error('Please fill out First Name, Last Name, and Email.');
+                }
+
+                const cards = Array.from(document.querySelectorAll('#newStudentsContainer .pupil-card'));
+                const studentDrafts = [];
+                cards.forEach(card => {
+                    const name = card.querySelector('.p-name').value.trim();
+                    if (!name) return;
+                    const emailRaw = card.querySelector('.p-email').value.trim();
+                    const locVal = card.querySelector('.p-loc').value;
+                    const durVal = card.querySelector('.p-dur').value;
+                    const dayVal = card.querySelector('.p-day').value;
+                    const timeVal = card.querySelector('.p-time').value;
+                    const planVal = card.querySelector('.p-plan-lessons').value;
+
+                    studentDrafts.push({
+                        pupil_name: name,
+                        email: emailRaw || email,
+                        default_location_id: locVal ? parseInt(locVal, 10) : null,
+                        default_duration: durVal ? parseInt(durVal, 10) : 30,
+                        lesson_day: dayVal !== '' ? parseInt(dayVal, 10) : null,
+                        lesson_time: timeVal || null,
+                        plan_lessons: planVal !== '' ? parseInt(planVal, 10) : null,
+                        is_active: true
+                    });
+                });
+
+                if (studentDrafts.length === 0) {
+                    throw new Error('Please enter at least one student name.');
+                }
+
+                const { data: newCust, error: custErr } = await window.supabaseClient
+                    .from('customers')
+                    .insert([{ given_name, family_name, email, phone_number, starting_balance }])
+                    .select()
+                    .single();
+                if (custErr) throw custErr;
+
+                const pupilsToInsert = studentDrafts.map(s => ({ ...s, customer: newCust.id }));
+                const { error: pupilErr } = await window.supabaseClient
+                    .from('pupils')
+                    .insert(pupilsToInsert);
+                if (pupilErr) throw pupilErr;
+
+                await loadAllData();
+                isNewFamilyMode = false;
+                selectCustomer(newCust.id);
+                notify(`Family "${given_name} ${family_name}" created!`, 'success');
+            } catch (err) {
+                console.error('Create family error:', err);
+                notify('Could not create family: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Family';
+            }
+        }
+
+        async function initPage() {
+            try {
+                await loadAllData();
+
+                const params = new URLSearchParams(window.location.search);
+                const paramNew = params.get('new');
+                const paramCustomerId = params.get('customerId');
+                const paramPupilId = params.get('pupilId');
+
+                if (paramNew === '1' || paramNew === 'true') {
+                    renderFamilyList();
+                    startNewFamilyMode();
+                    return;
+                }
+
+                if (paramPupilId) {
+                    const targetPupil = pupilsList.find(p => String(p.pupil_id) === String(paramPupilId));
+                    if (targetPupil) {
+                        if (!isPupilActive(targetPupil)) {
+                            document.getElementById('showArchivedToggle').checked = true;
+                        }
+                        renderFamilyList();
+                        selectCustomer(targetPupil.customer, targetPupil.pupil_id);
+                        return;
+                    }
+                }
+
+                if (paramCustomerId && customersList.some(c => String(c.id) === String(paramCustomerId))) {
+                    const cPupils = getPupilsForCustomer(paramCustomerId);
+                    if (cPupils.length > 0 && !cPupils.some(isPupilActive)) {
+                        document.getElementById('showArchivedToggle').checked = true;
+                    }
+                    renderFamilyList();
+                    selectCustomer(paramCustomerId);
+                    return;
+                }
+
+                renderFamilyList();
+
+                // Auto-select first visible family on desktop for immediate overview
+                if (window.innerWidth >= 1024 && customersList.length > 0) {
+                    const firstActive = customersList.find(c => {
+                        const cp = getPupilsForCustomer(c.id);
+                        return cp.length === 0 || cp.some(isPupilActive);
+                    });
+                    if (firstActive) {
+                        selectCustomer(firstActive.id);
+                    }
+                }
+            } catch (err) {
+                console.error('Families init error:', err);
+                document.getElementById('directoryCountText').textContent = 'Failed to load';
+                notify('Could not load families. Please refresh the page.', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', initPage);
+    </script>
+</body>
+</html>

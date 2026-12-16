@@ -987,7 +987,7 @@
                 const scanStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
 
                 const [pupilsRes, locsRes, rulesRes, periodsRes, yearLessonsRes] = await Promise.all([
-                    window.supabaseClient.from('pupils').select('*').order('pupil_name'),
+                    window.supabaseClient.from('pupils').select('*').eq('is_active', true).order('pupil_name'),
                     window.supabaseClient.from('locations').select('*').order('location_name'),
                     window.supabaseClient.from('attendance_rules').select('*').order('id'),
                     window.supabaseClient
@@ -1163,7 +1163,7 @@
                 slotBadge.textContent = `${snap.dayLabel} ${snap.timeLabel} • ${selectedPupil.default_duration || 30}m`;
             } else {
                 slotBadge.className = 'pill pill-warn';
-                slotBadge.innerHTML = `<a href="edit-details.html" style="color:inherit;text-decoration:none;">Set Normal Slot ↗</a>`;
+                slotBadge.innerHTML = `<a href="families.html?pupilId=${encodeURIComponent(selectedPupil.pupil_id)}" style="color:inherit;text-decoration:none;">Set Normal Slot ↗</a>`;
             }
 
             // Smart PAYG nudge badge (never auto-checks live billing)
@@ -1199,11 +1199,11 @@
                 pills.push(`<span class="pill pill-muted">💰 Account: £0.00</span>`);
             }
 
-            // 2. Plan & Buffer Pill (links to existing pages until Stages 3/6 unify them)
+            // 2. Plan & Buffer Pill
             if (!snap.hasPlan) {
-                pills.push(`<a href="edit-details.html" class="pill pill-link pill-muted">📊 Ad-hoc (${snap.taken} taken)</a>`);
+                pills.push(`<a href="families.html?pupilId=${encodeURIComponent(selectedPupil.pupil_id)}" class="pill pill-link pill-muted">📊 Ad-hoc (${snap.taken} taken)</a>`);
             } else if (snap.buffer === null) {
-                pills.push(`<a href="edit-details.html" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · Set Slot ↗</a>`);
+                pills.push(`<a href="families.html?pupilId=${encodeURIComponent(selectedPupil.pupil_id)}" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · Set Slot ↗</a>`);
             } else if (snap.buffer < 0) {
                 pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-danger">📊 Plan: ${snap.taken}/${snap.planTotal} · ${Math.abs(snap.buffer)} Short</a>`);
             } else if (snap.buffer <= 1) {

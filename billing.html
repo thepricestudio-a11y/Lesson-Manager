@@ -51,7 +51,7 @@
                 const [balancesRes, customersRes, pupilsRes] = await Promise.all([
                     window.supabaseClient.from('customer_balances').select('*').order('current_balance_owed', { ascending: false }),
                     window.supabaseClient.from('customers').select('id, gocardless_id, email'),
-                    window.supabaseClient.from('pupils').select('customer')
+                    window.supabaseClient.from('pupils').select('customer').eq('is_active', true)
                 ]);
 
                 if (balancesRes.error) throw balancesRes.error;

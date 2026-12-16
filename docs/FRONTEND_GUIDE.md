@@ -110,14 +110,22 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
   - Combines `customers.starting_balance` (if non-zero, rendered as `Opening Balance`), all `lessons` across the customer's `pupils` (highlighting `Missed` lessons with a badge), and all `payments` linked via `mandates` with status in `['pending_submission', 'submitted', 'confirmed', 'paid_out']` (net of `amount_refunded`, labelling `pending_submission`/`submitted` as `Payment (Pending)`).
   - Sorts chronologically and computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green).
 
-### 2.6 `onboarding.html` — Customer & Student Onboarding
-- **Purpose:** Enrols either a brand-new parent/biller (`public.customers`) or adds sibling students under an existing customer, creating one or more `public.pupils` rows in a single submission.
-- **Fields Captured:**
-  - *New Customer:* First Name, Last Name, Email (used for future GoCardless email matching), Phone Number, Starting Balance (£).
-  - *Per Student:* Name, Email (defaults to parent's email if left blank), Default Location, Default Duration (mins), Normal Lesson Day (`0–6`), Normal Lesson Time, and Lessons in Payment Plan (`plan_lessons`).
+### 2.6 `families.html` — Unified Families Workspace (Master-Detail)
+- **Purpose:** Merges customer onboarding, family/pupil editing, sibling management, and student archiving into a single responsive two-pane workspace (`data-active-tab="families" data-full-bleed="true"`).
+- **Left Pane (Family Directory):**
+  - Instant search across parent names, emails, phone numbers, and student names.
+  - **`+ New Family`** button and a **"Show archived"** toggle (hides archived-only families and archived student chips by default).
+  - Shows each family's GoCardless linkage badge (`GC` / `No GC`) and each student's normal weekly slot.
+- **Right Pane (Edit Family / New Family):**
+  - **Edit Family:** Updates `public.customers` (including manual `gocardless_id` override) and all associated `public.pupils` cards in one save, with an inline **`+ Add Sibling / Student`** button, quick **`💰 Statement ↗`** and **`📝 Teach ↗`** links, and **Archive / Restore** controls (`pupils.is_active`, confirmed via `StudioUI.confirmDialog`) that keep full lesson/billing history intact while removing archived pupils from Teach, Plan Tracker, and settled Billing lists.
+  - **New Family:** Inline form capturing First Name, Last Name, Email, Phone Number, Starting Balance (£), and one or more students (blank student emails default to the parent's email).
+- **Deep-Link Support:**
+  - `families.html?customerId=<uuid>` opens directly to that family.
+  - `families.html?pupilId=<id>` opens that student's family (enabling "Show archived" if needed) and highlights/scrolls to their card.
+  - `families.html?new=1` opens directly in **New Family** mode.
 
-### 2.7 `edit-details.html` — Edit Customer & Pupil Details
-- **Purpose:** Updates an existing `public.customers` record (including manual override of `gocardless_id`, e.g. `CU...`) alongside all associated `public.pupils` records (name, email, default location, duration, normal day/time, and `plan_lessons`).
+### 2.7 `onboarding.html` & `edit-details.html` — Legacy Redirect Stubs
+- **Purpose:** Bookmark-safe HTML `<meta http-equiv="refresh">` + `window.location.replace(...)` stubs forwarding `onboarding.html` → `families.html?new=1` and `edit-details.html` → `families.html` so saved shortcuts never break.
 
 ### 2.8 `availability.html` — Not Teaching Calendar
 - **Purpose:** Manages upcoming teacher holidays and unavailable blocks synced two-way with Google Calendar.
