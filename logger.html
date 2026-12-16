@@ -498,7 +498,7 @@
                             <select id="cancelRuleSelect" onchange="handleCancelRuleSelectChange()"></select>
                         </div>
                         <div>
-                            <label class="form-label" for="cancellationDate">Cancelled Date</label>
+                            <label class="form-label" for="cancellationDate">Date Notice Received</label>
                             <input type="date" id="cancellationDate">
                         </div>
                     </div>
@@ -574,7 +574,7 @@
 
             <div id="editCancelledFields" style="display: none;">
                 <div class="form-group">
-                    <label class="form-label" for="editCancellationDate">Cancelled Date</label>
+                    <label class="form-label" for="editCancellationDate">Date Notice Received</label>
                     <input type="date" id="editCancellationDate">
                 </div>
                 <div class="form-group">
@@ -765,17 +765,19 @@
 
                 if (!hasCancellationField && !isCancelledRule) return;
 
-                if (lesson.cancellation_date) {
-                    const cDate = new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`);
-                    if (!isNaN(cDate)) {
-                        keys.add(`${cDate.getFullYear()}-${cDate.getMonth()}-${cDate.getDate()}`);
-                    }
+                const crDate = lesson.created_at ? new Date(lesson.created_at) : null;
+                const cDate = lesson.cancellation_date ? new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`) : null;
+                const crValid = crDate && !isNaN(crDate);
+                const cValid = cDate && !isNaN(cDate);
+
+                // lesson.created_at is the scheduled date of the cancelled lesson;
+                // lesson.cancellation_date is typically the date notice was received.
+                if (crValid) {
+                    keys.add(`${crDate.getFullYear()}-${crDate.getMonth()}-${crDate.getDate()}`);
                 }
-                if (lesson.created_at && isCancelledRule) {
-                    const crDate = new Date(lesson.created_at);
-                    if (!isNaN(crDate)) {
-                        keys.add(`${crDate.getFullYear()}-${crDate.getMonth()}-${crDate.getDate()}`);
-                    }
+                // Only also block cancellation_date if created_at is missing or cancellation_date is strictly after created_at
+                if (cValid && (!crValid || cDate > crDate)) {
+                    keys.add(`${cDate.getFullYear()}-${cDate.getMonth()}-${cDate.getDate()}`);
                 }
             });
             return keys;
@@ -793,16 +795,21 @@
 
                 if (!hasCancellationField && !isCancelledRule) return;
 
+                const crDate = lesson.created_at ? new Date(lesson.created_at) : null;
+                const cDate = lesson.cancellation_date ? new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`) : null;
+                const crValid = crDate && !isNaN(crDate);
+                const cValid = cDate && !isNaN(cDate);
+
+                // Prefer the scheduled lesson date (created_at) when it is in the future;
+                // fall back to cancellation_date if created_at is not future but cancellation_date is.
                 let targetDate = null;
-                if (lesson.cancellation_date) {
-                    const parsed = new Date(`${String(lesson.cancellation_date).slice(0, 10)}T00:00:00`);
-                    if (!isNaN(parsed)) targetDate = parsed;
-                } else if (lesson.created_at && isCancelledRule) {
-                    const parsed = new Date(lesson.created_at);
-                    if (!isNaN(parsed)) targetDate = parsed;
+                if (crValid && crDate > todayStart) {
+                    targetDate = crDate;
+                } else if (cValid && cDate > todayStart) {
+                    targetDate = cDate;
                 }
 
-                if (targetDate && targetDate > todayStart) {
+                if (targetDate) {
                     results.push({
                         date: targetDate,
                         dateStr: targetDate.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short', year: 'numeric' }),
@@ -1024,12 +1031,17 @@
                 const locSelect = document.getElementById('locationSelect');
                 const editLocSelect = document.getElementById('editLocation');
                 locations.forEach(l => {
-                    const opt = document.createElement('option');
-                    opt.value = l.id;
-                    opt.textContent = l.location_name;
-                    locSelect.appendChild(opt);
+                    const isActiveLoc = l.is_active !== false;
+                    if (isActiveLoc) {
+                        const opt = document.createElement('option');
+                        opt.value = l.id;
+                        opt.textContent = l.location_name;
+                        locSelect.appendChild(opt);
+                    }
 
-                    const eOpt = opt.cloneNode(true);
+                    const eOpt = document.createElement('option');
+                    eOpt.value = l.id;
+                    eOpt.textContent = isActiveLoc ? l.location_name : `${l.location_name} (Retired)`;
                     editLocSelect.appendChild(eOpt);
                 });
 
@@ -1037,12 +1049,13 @@
                 const cancelRuleSelect = document.getElementById('cancelRuleSelect');
                 const editAttSelect = document.getElementById('editAttendance');
                 attendanceRules.forEach(a => {
+                    const isActiveRule = a.is_active !== false;
                     const opt = document.createElement('option');
                     opt.value = a.id;
                     opt.textContent = a.description;
                     if ((a.description || '').toLowerCase().includes('present')) {
                         opt.selected = true;
-                    } else {
+                    } else if (isActiveRule) {
                         const cOpt = document.createElement('option');
                         cOpt.value = a.id;
                         cOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
@@ -1052,7 +1065,7 @@
 
                     const eOpt = document.createElement('option');
                     eOpt.value = a.id;
-                    eOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
+                    eOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})${isActiveRule ? '' : ' [Retired]'}`;
                     editAttSelect.appendChild(eOpt);
                 });
 
@@ -1249,7 +1262,7 @@
 
                 let bodyHtml = '';
                 if (lesson.cancellation_details || lesson.cancellation_date) {
-                    const cDateLabel = lesson.cancellation_date ? ` (${escapeHtml(lesson.cancellation_date)})` : '';
+                    const cDateLabel = lesson.cancellation_date ? ` (notice ${escapeHtml(lesson.cancellation_date)})` : '';
                     bodyHtml = `<div class="note-block note-block-cancel"><strong>Cancelled${cDateLabel}:</strong> ${escapeHtml(lesson.cancellation_details || attText)}</div>`;
                 } else {
                     if (lesson.comments) {

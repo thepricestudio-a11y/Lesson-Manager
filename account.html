@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Account — Studio Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="js/supabase-config.js"></script>
+    <script src="js/bouncer.js"></script>
+    <script src="js/nav.js"></script>
+    <script src="js/theme.js"></script>
+
+    <style>
+        .account-shell {
+            padding-top: 8px;
+            padding-bottom: 48px;
+        }
+        .account-card {
+            margin-bottom: 20px;
+        }
+        .profile-meta-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 16px;
+            padding: 12px 14px;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+        }
+        .profile-email {
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            font-size: 0.94rem;
+        }
+    </style>
+</head>
+<body data-active-tab="studio" data-full-bleed="true">
+
+    <main class="page-shell-narrow account-shell">
+        <!-- 1. TEACHER PROFILE -->
+        <section class="card account-card">
+            <div class="card-header">
+                <div>
+                    <h1 class="card-title">Your Account</h1>
+                    <p class="card-subtitle">Manage your teacher profile and login password</p>
+                </div>
+            </div>
+
+            <div class="profile-meta-row">
+                <span class="profile-email" id="profileEmail">Loading...</span>
+                <span id="profileRoleBadge"></span>
+                <span id="profileStatusBadge"></span>
+            </div>
+
+            <form id="profileForm" onsubmit="handleSaveProfile(event)">
+                <div class="form-group">
+                    <label class="form-label" for="displayNameInput">Teacher Display Name</label>
+                    <input type="text" id="displayNameInput" required placeholder="e.g. Alex Morgan">
+                </div>
+                <button type="submit" id="saveProfileBtn" class="btn btn-primary">Save Display Name</button>
+            </form>
+        </section>
+
+        <!-- 2. CHANGE PASSWORD -->
+        <section class="card account-card">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Change Password</h2>
+                    <p class="card-subtitle">Replace a temporary onboarding password or choose a new password (minimum 8 characters).</p>
+                </div>
+            </div>
+
+            <form id="changePasswordForm" onsubmit="handleChangePassword(event)">
+                <div class="form-grid-2">
+                    <div class="form-group">
+                        <label class="form-label" for="newPassword">New Password *</label>
+                        <input type="password" id="newPassword" minlength="8" autocomplete="new-password" required placeholder="At least 8 characters">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="confirmPassword">Confirm New Password *</label>
+                        <input type="password" id="confirmPassword" minlength="8" autocomplete="new-password" required placeholder="Re-enter new password">
+                    </div>
+                </div>
+                <button type="submit" id="changePasswordBtn" class="btn btn-primary">Update Password</button>
+            </form>
+        </section>
+    </main>
+
+    <script>
+        let currentAuthUserId = null;
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
+        async function loadAccountProfile() {
+            try {
+                const { data: { user }, error: userErr } = await window.supabaseClient.auth.getUser();
+                if (userErr || !user) throw userErr || new Error('Not signed in');
+                currentAuthUserId = user.id;
+
+                const { data: teacher, error: tErr } = await window.supabaseClient
+                    .from('teachers')
+                    .select('display_name, email, is_admin, is_active')
+                    .eq('auth_user_id', user.id)
+                    .maybeSingle();
+
+                if (tErr) throw tErr;
+
+                document.getElementById('profileEmail').textContent = teacher?.email || user.email || '';
+                document.getElementById('displayNameInput').value = teacher?.display_name || '';
+
+                const roleEl = document.getElementById('profileRoleBadge');
+                roleEl.innerHTML = teacher?.is_admin
+                    ? '<span class="pill pill-warn">Admin</span>'
+                    : '<span class="pill pill-muted">Teacher</span>';
+
+                const statusEl = document.getElementById('profileStatusBadge');
+                statusEl.innerHTML = teacher?.is_active !== false
+                    ? '<span class="pill pill-ok">Active</span>'
+                    : '<span class="pill pill-danger">Inactive</span>';
+            } catch (err) {
+                console.error('Account load error:', err);
+                notify('Could not load account details: ' + err.message, 'error');
+            }
+        }
+
+        async function handleSaveProfile(e) {
+            e.preventDefault();
+            const btn = document.getElementById('saveProfileBtn');
+            const displayName = document.getElementById('displayNameInput').value.trim();
+            if (!displayName || !currentAuthUserId) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+            try {
+                const { error } = await window.supabaseClient
+                    .from('teachers')
+                    .update({ display_name: displayName })
+                    .eq('auth_user_id', currentAuthUserId);
+                if (error) throw error;
+                notify('Display name updated!', 'success');
+            } catch (err) {
+                notify('Could not update display name: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Save Display Name';
+            }
+        }
+
+        async function handleChangePassword(e) {
+            e.preventDefault();
+            const pw = document.getElementById('newPassword').value;
+            const confirm = document.getElementById('confirmPassword').value;
+            const btn = document.getElementById('changePasswordBtn');
+
+            if (pw.length < 8) {
+                notify('Password must be at least 8 characters long.', 'error');
+                return;
+            }
+            if (pw !== confirm) {
+                notify('Passwords do not match.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            btn.textContent = 'Updating Password...';
+            try {
+                const { error } = await window.supabaseClient.auth.updateUser({ password: pw });
+                if (error) throw error;
+                document.getElementById('changePasswordForm').reset();
+                notify('Password updated successfully!', 'success');
+            } catch (err) {
+                notify('Could not update password: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Update Password';
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadAccountProfile);
+    </script>
+</body>
+</html>

@@ -43,15 +43,15 @@ flowchart LR
     S0["✅ Stage 0<br/>Multi-Tenancy, Branding<br/>& Admin Onboarding<br/>(old Phases 1–3)"] --> S1["✅ Stage 1<br/>Design System, Top Nav<br/>& Login"]
     S1 --> S2["✅ Stage 2<br/>Side-by-Side Teach View"]
     S2 --> S3["✅ Stage 3<br/>Unified Families"]
-    S3 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S4["⬜ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
-    S4 --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
+    S3 --> S4["✅ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
+    S4 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
     S5 --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
     S6 --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–3** (design system + nav + login, side-by-side Teach workspace + lesson edit/delete, and unified Families + pupil archiving) are now complete; **Stage 4** (Studio Settings & Teacher Self-Setup) is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–4** (design system + nav + login, side-by-side Teach workspace + lesson edit/delete, unified Families + pupil archiving, and Studio Setup + Account + Admin teacher management) are now complete; **Stage 5** (Billing & Branded Statements) is next.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -61,7 +61,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | Stage 1 ✅ | UI-1 | 4.2 *(Forgot Password on login)* |
 | Stage 2 ✅ | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
 | Stage 3 ✅ | UI-3 | 4.3 *(archive inactive pupils)* |
-| Stage 4 | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
+| Stage 4 ✅ | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
 | Stage 5 | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
 | Stage 6 | UI-4 | Phase 5 |
 | Stage 7 | — | Phase 6 |
@@ -216,24 +216,24 @@ flowchart TB
 
 ---
 
-### ⬜ Stage 4 — ⚙️ Studio Settings & Teacher Self-Setup *(Next Up)*
+### ✅ Stage 4 — ⚙️ Studio Settings & Teacher Self-Setup *(Completed)*
 *Old: UI-5 (Studio area) + Phase 4.1 + Phase 4.2*
 
 Lets a newly created independent teacher set up their business and manage their account without manual SQL edits. Everything sits under sub-tabs in **⚙️ Studio**, so no new top-level tabs are needed.
 
-- [ ] **4.1 Appearance tab** — `customize.html` restyled with `css/studio.css`.
-- [ ] **4.2 Studio Setup tab** *(old Phase 4.1)*:
+- [x] **4.1 Appearance tab** — `customize.html` restyled with `css/studio.css`.
+- [x] **4.2 Studio Setup tab** *(old Phase 4.1)*:
   - Manage **Teaching Locations** (add, rename, or soft-retire via `is_active = false` so historical lessons with `NO ACTION` foreign keys stay intact).
   - Manage **Hourly Billing Rates** per location with `effective_from` dates (fixes the blocker where new teachers have no rates and every lesson is charged `£0.00`).
   - Manage **Attendance & Cancellation Rules** (add/edit labels, toggle `bill = true/false`, soft-retire rules referenced by past lessons).
-- [ ] **4.3 Account tab** *(old Phase 4.2)* — **Change Password**, so new teachers can replace their temporary onboarding password.
-- [ ] **4.4 Teachers tab [Admin only]** — `admin-teachers.html` restyled, plus an admin update policy/function so admins can **deactivate/reactivate** teachers (`is_active`) or trigger password resets *(old Phase 4.2)*.
+- [x] **4.3 Account tab** *(old Phase 4.2)* — **Change Password**, so new teachers can replace their temporary onboarding password.
+- [x] **4.4 Teachers tab [Admin only]** — `admin-teachers.html` restyled, plus an admin update policy/function (`admin-manage-teacher`) so admins can **deactivate/reactivate** teachers (`is_active`) or trigger password resets *(old Phase 4.2)*.
 
 **Deliverable:** A new teacher can be fully set up and billing correctly with no SQL.
 
 ---
 
-### ⬜ Stage 5 — Billing & Branded Statements
+### ⬜ Stage 5 — Billing & Branded Statements *(Next Up)*
 *Old: UI-5 (Billing/Statement part) + Phase 4.3 (studio name on statements)*
 
 - [ ] **5.1** Apply `css/studio.css` and the top nav to `billing.html`.
