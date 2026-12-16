@@ -15,7 +15,7 @@ This repository maintains living technical and operational documentation in Mark
 | :--- | :--- |
 | **[Architecture Overview](docs/ARCHITECTURE.md)** | System topology, multi-tenant security model, end-to-end data flows, external service inventory, and current architectural constraints. |
 | **[Database & Backend Reference](docs/DATABASE.md)** | Entity-Relationship diagram, all 12 `public` tables, SQL view, Postgres functions & triggers, Row-Level Security (RLS) policies, and the `admin-create-teacher` Edge Function. |
-| **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared JS modules (`supabase-config.js`, `bouncer.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 11 HTML pages. |
+| **[Frontend Application Guide](docs/FRONTEND_GUIDE.md)** | Shared design system (`css/studio.css`), JS modules (`supabase-config.js`, `bouncer.js`, `nav.js`, `theme.js`), theming & CSS variables, and page-by-page functional specifications across all 11 HTML pages. |
 | **[Automations & Operations](docs/AUTOMATIONS_AND_OPERATIONS.md)** | Daily schedules, GoCardless sync & PAYG billing pipeline (`sync_payments.py`), Google Apps Script bridges, backup procedures, secrets inventory, and troubleshooting. |
 | **[Upgrade Roadmap](docs/UPGRADE_ROADMAP.md)** | Single staged plan combining the UI redesign (top nav, side-by-side Teach view, unified Families & Schedule, shared `css/studio.css`) with the multi-teacher rollout (studio self-setup, native availability, Supabase Storage, BACS/Cash and per-teacher GoCardless). Includes progress tracking and marked Opus review corrections. |
 
@@ -26,8 +26,8 @@ This repository maintains living technical and operational documentation in Mark
 ```mermaid
 flowchart TB
     subgraph Client["Browser (GitHub Pages Static Web App)"]
-        Pages["HTML Pages (index, menu, logger, billing, statement,<br/>onboarding, edit-details, availability, plan-tracker,<br/>customize, admin-teachers)"]
-        SharedJS["Shared JS (supabase-config.js, bouncer.js, theme.js)"]
+        Pages["HTML Pages (index, menu [redirect], logger, billing, statement,<br/>onboarding, edit-details, availability, plan-tracker,<br/>customize, admin-teachers)"]
+        SharedJS["Shared CSS & JS (css/studio.css, supabase-config.js,<br/>bouncer.js, nav.js, theme.js)"]
     end
 
     subgraph Supabase["Supabase Project (Postgres 17 + Auth + Edge Functions)"]
@@ -87,18 +87,21 @@ Lesson-Manager/
 ├── .github/
 │   └── workflows/
 │       └── schedule.yml           # Daily 02:00 UTC GoCardless sync & PAYG charge sweep
+├── css/
+│   └── studio.css                 # Shared design system, sticky topbar, 44px controls, pills, toasts & modals
 ├── docs/
 │   ├── ARCHITECTURE.md            # System architecture, data flows & design notes
 │   ├── AUTOMATIONS_AND_OPERATIONS.md # Cron pipelines, Apps Scripts, secrets & operations
 │   ├── DATABASE.md                # Full Postgres schema, views, triggers, RLS & Edge Functions
-│   ├── FRONTEND_GUIDE.md          # Shared JS modules & page-by-page functional specs
+│   ├── FRONTEND_GUIDE.md          # Shared CSS/JS modules & page-by-page functional specs
 │   └── UPGRADE_ROADMAP.md         # Consolidated staged plan: UI redesign + multi-teacher rollout
 ├── js/
 │   ├── supabase-config.js         # Initialises window.supabaseClient with project URL & publishable key
 │   ├── bouncer.js                 # Client-side auth guard redirecting unauthenticated users to index.html
+│   ├── nav.js                     # Sticky 5-tab top navigation bar, section sub-tabs, toasts & confirm modal
 │   └── theme.js                   # Per-teacher theme loader, 11 presets, CSS variables, banner emojis & festive FX
-├── index.html                     # Login screen (Supabase email/password sign-in)
-├── menu.html                      # Main navigation hub (conditionally reveals Admin button)
+├── index.html                     # Login, Forgot Password request & PASSWORD_RECOVERY new-password screen
+├── menu.html                      # Bookmark-safe redirect stub to logger.html (📝 Teach)
 ├── logger.html                    # Lesson logger, quick-pick slot matcher, Drive attachment upload, Gemini note helper & EmailJS sender
 ├── billing.html                   # Customer balances dashboard & missing-GoCardless alerts
 ├── statement.html                 # Printable chronological customer statement of account
