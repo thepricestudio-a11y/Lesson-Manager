@@ -41,9 +41,9 @@ The two plans changed the same pages (`index.html`, `logger.html`, `statement.ht
 ```mermaid
 flowchart LR
     S0["✅ Stage 0<br/>Multi-Tenancy, Branding<br/>& Admin Onboarding<br/>(old Phases 1–3)"] --> S1["✅ Stage 1<br/>Design System, Top Nav<br/>& Login"]
-    S1 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S2["⬜ Stage 2<br/>Side-by-Side Teach View"]
-    S2 --> S3["⬜ Stage 3<br/>Unified Families"]
+    S1 --> S2["✅ Stage 2<br/>Side-by-Side Teach View"]
+    S2 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S3["⬜ Stage 3<br/>Unified Families"]
     S3 --> S4["⬜ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
     S4 --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
     S5 --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
@@ -51,7 +51,7 @@ flowchart LR
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stage 1** (shared design system, persistent 5-tab top navigation, toasts/confirm dialog, and login + Forgot Password recovery) is now complete; **Stage 2** is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stage 1** (design system, top nav, login + password recovery) and **Stage 2** (side-by-side Teach workspace + lesson edit/delete with PAYG lock) are now complete; **Stage 3** is next.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -59,7 +59,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | :--- | :--- | :--- |
 | Stage 0 ✅ | — | Phases 1, 2, 3 |
 | Stage 1 ✅ | UI-1 | 4.2 *(Forgot Password on login)* |
-| Stage 2 | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
+| Stage 2 ✅ | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
 | Stage 3 | UI-3 | 4.3 *(archive inactive pupils)* |
 | Stage 4 | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
 | Stage 5 | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
@@ -166,18 +166,18 @@ flowchart TB
 
 ---
 
-### ⬜ Stage 2 — Side-by-Side "Teach" Workspace (`logger.html`) *(Next Up)*
+### ✅ Stage 2 — Side-by-Side "Teach" Workspace (`logger.html`) *(Completed)*
 *Old: UI-2 + Phase 4.3 (edit/delete a mistaken lesson)*
 
-- [ ] **2.1 Slim pupil & status bar:**
+- [x] **2.1 Slim pupil & status bar:**
   - Pupil dropdown and **⚡ Current / Next Slot Quick-Pick** on one row.
   - The two tall *Associated Account* and *Plan & Availability* cards become two colour-coded pills:
     - **Account pill:** e.g. `💰 Settled (£0.00) · Statement ↗` or `💰 Owed: £48.00 · Statement ↗` (opens `statement.html?customerId=...`).
     - **Plan pill:** e.g. `📊 Plan: 14/30 · +3 Buffer` (red/amber/green).
-- [ ] **2.2 Left column — pinned previous lessons:**
+- [x] **2.2 Left column — pinned previous lessons:**
   - Stays visible beside the form on desktop and landscape tablet (collapsible drawer on narrow portrait screens).
   - Clear distinction between 🔒 *Private Notes*, ✉️ *Sent Feedback*, cancellation notices and 📎 *Attachments*.
-- [ ] **2.3 Right column — today's lesson form:**
+- [x] **2.3 Right column — today's lesson form:**
   - Segmented toggle: **`Present` | `Cancelled / Missed`**.
   - Compact row for `Date & Time`, `Duration`, `Location`.
   - Inline **✨ Next-Lesson & Unavailability Note** card with 1-tap **`+ Insert into Feedback`**.
@@ -186,7 +186,7 @@ flowchart TB
   > [!NOTE]
   > **🔍 Opus review — correction:** The old roadmap promised "zero scroll". The form holds date, duration, location, the next-lesson note, feedback, private notes, attachments and PAYG, so it will not fit beside the history column on a portrait tablet and is tight on landscape. The target is now: **side-by-side at ≥ 1024px wide, aiming for no scrolling at 1280×800 and above; stacked with a collapsible history drawer below 1024px.**
 
-- [ ] **2.4 Edit / delete a mistakenly logged lesson** from the pinned history *(from old Phase 4.3)*.
+- [x] **2.4 Edit / delete a mistakenly logged lesson** from the pinned history *(from old Phase 4.3)*.
 
   > [!NOTE]
   > **🔍 Opus review — improvement:** Moved here from old Phase 4.3 because the lesson history list is being rebuilt in this stage anyway. Editing a lesson must re-run `calculate_lesson_fee()` and must not silently change a lesson that has already been charged via PAYG (when `payg_status = 'Requested'`, lock deletion and fee-bearing fields so the database ledger cannot drift from GoCardless).
@@ -198,7 +198,7 @@ flowchart TB
 
 ---
 
-### ⬜ Stage 3 — Unified "Families" Workspace
+### ⬜ Stage 3 — Unified "Families" Workspace *(Next Up)*
 *Old: UI-3 + Phase 4.3 (archive inactive pupils)*
 
 - [ ] **3.1 Two-pane master-detail layout (`families.html`)**, merging `onboarding.html` + `edit-details.html`:

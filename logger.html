@@ -3,159 +3,606 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lesson Logger</title>
-    
+    <title>Teach — Lesson Logger</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+
     <style>
-        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --card-bg: #ffffff; --text: #2c362c; --border: #e0e0e0;
-            --font-heading: 'Merriweather', Georgia, serif;
-            --font-body: 'Nunito', system-ui, sans-serif;
+        .teach-shell {
+            padding-top: 16px;
+            padding-bottom: 32px;
         }
-        body { font-family: var(--font-body); padding: 20px; max-width: 550px; margin: 0 auto; background: var(--bg); color: var(--text); }
-        .header-container { text-align: center; margin-bottom: 25px; }
-        .emojis { font-size: 2rem; letter-spacing: 10px; margin-bottom: 5px; }
-        h1, h2, h3, h4 { font-family: var(--font-heading); color: var(--tuxedo-black); margin-top: 0; }
-        .back-btn { background: none; border: none; color: var(--nature-green); font-weight: bold; font-size: 16px; cursor: pointer; padding: 0; margin-bottom: 20px; font-family: 'Nunito', sans-serif; }
-        .back-btn:hover { text-decoration: underline; }
-        .card { background: var(--card-bg); padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); margin-bottom: 20px; border-top: 6px solid var(--tuxedo-black); border-bottom: 3px solid var(--wood); }
-        label { font-weight: 700; color: var(--tuxedo-black); display: inline-block; margin-top: 10px; }
-        select, input, textarea { width: 100%; padding: 10px; margin-top: 5px; margin-bottom: 15px; box-sizing: border-box; border: 2px solid var(--border); border-radius: 8px; font-family: 'Nunito', sans-serif; background-color: var(--tuxedo-white); transition: border-color 0.3s ease; }
-        input[type="file"] { background-color: transparent; border: none; padding: 0; margin-top: 10px; }
-        select:focus, input:focus, textarea:focus { outline: none; border-color: var(--tuxedo-black); }
-        
-        /* Checkbox & Button Styles */
-        input[type="checkbox"] { width: auto; margin-right: 10px; margin-top: 0; margin-bottom: 0; transform: scale(1.2); cursor: pointer; }
-        .payg-container { display: flex; align-items: center; background: #fff3cd; border: 1px solid #ffeeba; padding: 12px; border-radius: 8px; margin-bottom: 15px; color: #856404; cursor: pointer; }
-        .payg-container label { margin-top: 0; cursor: pointer; display: flex; align-items: center; width: 100%; }
-        
-        button { background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 12px 15px; border-radius: 8px; cursor: pointer; font-size: 15px; font-weight: bold; font-family: 'Nunito', sans-serif; transition: all 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.2); width: 100%; }
-        button:hover { background: var(--nature-green); border-color: var(--nature-green); transform: translateY(-1px); }
-        button:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+        .pupil-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .pupil-picker-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            flex: 1 1 320px;
+        }
+        .pupil-picker-label {
+            font-size: 0.74rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+        #pupilSelect {
+            max-width: 270px;
+            font-weight: 700;
+        }
+        .status-strip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .empty-teach-card {
+            text-align: center;
+            padding: 44px 24px;
+            color: var(--text-muted);
+        }
+        .empty-teach-card h2 {
+            font-size: 1.25rem;
+            margin-bottom: 6px;
+        }
 
-        /* Quick Pick Slot Button */
-        .quick-pick-btn { background: var(--nature-green); border-color: var(--nature-green); margin-top: 2px; display: flex; align-items: center; justify-content: center; gap: 8px; }
-        .quick-pick-btn:hover { background: var(--tuxedo-black); border-color: var(--tuxedo-black); }
+        /* Pinned History Column & Mobile/Portrait Collapsible Drawer */
+        .history-card-header-right {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .history-drawer-toggle {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-strong);
+            color: var(--tuxedo-black);
+            border-radius: 8px;
+            padding: 6px 11px;
+            min-height: 36px;
+            font-family: var(--font-body);
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .history-drawer-toggle:hover {
+            border-color: var(--tuxedo-black);
+        }
+        .history-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        @media (min-width: 1024px) {
+            #historyCard {
+                position: sticky;
+                top: 82px;
+            }
+            body.xmas-mode #historyCard {
+                top: 96px;
+            }
+            .history-list {
+                max-height: calc(100vh - 230px);
+                overflow-y: auto;
+                padding-right: 4px;
+            }
+        }
+        @media (max-width: 1023px) {
+            .history-drawer-toggle {
+                display: inline-flex;
+            }
+            #historyCard.drawer-collapsed .history-list {
+                display: none;
+            }
+            #historyCard.drawer-collapsed .card-header {
+                margin-bottom: 0;
+            }
+        }
 
-        .history-item { border-left: 4px solid var(--tuxedo-black); background: #fafafa; padding: 12px; margin-bottom: 10px; border-radius: 0 8px 8px 0; font-size: 0.95em; box-shadow: 0 1px 3px rgba(0,0,0,0.05); }
-        .history-item:last-child { margin-bottom: 0; }
-        .date-badge { font-weight: 700; color: var(--wood); font-family: 'Merriweather', serif; font-size: 0.9em; }
-        .comments-text { color: #556055; margin-top: 5px; display: block; }
-        .payg-badge { background: #ffeeba; color: #856404; font-size: 0.75em; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle; font-weight: bold; }
-        
-        /* Billing & Availability Tiles CSS */
-        .customer-card { background: var(--card-bg); padding: 15px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 0; border-left: 6px solid var(--tuxedo-black); display: flex; justify-content: space-between; align-items: center; }
-        .customer-info { flex-grow: 1; }
-        .customer-name { font-size: 15px; font-weight: bold; margin-bottom: 2px; color: var(--tuxedo-black); }
-        .details-text { font-size: 12px; color: #556055; margin-bottom: 6px; font-style: italic; }
-        .customer-balance { font-size: 14px; font-family: 'Merriweather', serif; }
-        .balance-positive { color: #d9534f; } 
-        .balance-zero { color: var(--nature-green); }
-        .statement-btn { width: auto; flex: none; background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-weight: bold; box-shadow: none; margin-left: 10px; }
-        .statement-btn:hover { background: var(--nature-green); border-color: var(--nature-green); transform: none; }
-        #billingTileContainer { margin-top: 20px; padding-top: 20px; border-top: 1px solid #eaeaea; }
+        /* History Item Cards */
+        .history-item {
+            background: var(--surface-subtle);
+            border: 1px solid rgba(0, 0, 0, 0.08);
+            border-left: 4px solid var(--tuxedo-black);
+            border-radius: 10px;
+            padding: 10px 12px;
+            font-size: 0.86rem;
+        }
+        .history-item.is-cancelled {
+            border-left-color: var(--danger);
+            background: #fdf8f8;
+        }
+        .history-top {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 6px;
+        }
+        .history-meta-left {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .date-badge {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            font-size: 0.83rem;
+            color: var(--wood);
+        }
+        .att-meta {
+            font-size: 0.77rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            flex-wrap: wrap;
+        }
+        .payg-badge {
+            background: #ffeeba;
+            color: #856404;
+            font-size: 0.69rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+        .payg-locked-badge {
+            background: #fde68a;
+            color: #78350f;
+            border: 1px solid #f59e0b;
+            font-size: 0.69rem;
+            padding: 1px 7px;
+            border-radius: 999px;
+            font-weight: 800;
+        }
+        .history-actions {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            flex-shrink: 0;
+        }
+        .icon-action-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            color: var(--text);
+            border-radius: 7px;
+            padding: 3px 8px;
+            min-height: 30px;
+            font-size: 0.76rem;
+            font-weight: 700;
+            font-family: var(--font-body);
+            cursor: pointer;
+            transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+        }
+        .icon-action-btn:hover:not(:disabled) {
+            border-color: var(--tuxedo-black);
+            color: var(--tuxedo-black);
+            background: #f0f2f0;
+        }
+        .icon-action-btn.delete-btn:hover:not(:disabled) {
+            border-color: var(--danger);
+            color: var(--danger);
+            background: var(--danger-bg);
+        }
+        .icon-action-btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
 
-        #availabilityTileContainer { margin-top: 15px; }
-        .availability-card { background: #fafafa; padding: 14px 15px; border-radius: 8px; border: 1px solid var(--border); border-left: 6px solid var(--nature-green); font-size: 13px; line-height: 1.5; }
-        .availability-card.status-short { border-left-color: #d9534f; }
-        .availability-card.status-tight { border-left-color: #d39e00; }
-        .status-pill { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; margin-left: 6px; vertical-align: middle; }
-        .pill-ok { background: #eef5ef; color: var(--nature-green); border: 1px solid #c3dec7; }
-        .pill-tight { background: #fff8e6; color: #8a5a00; border: 1px solid #ffe08a; }
-        .pill-short { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
-        .pill-muted { background: #eeeeee; color: #666; border: 1px solid #ddd; }
+        .note-block {
+            font-size: 0.83rem;
+            color: var(--text);
+            margin-top: 5px;
+            line-height: 1.42;
+            padding: 6px 8px;
+            border-radius: 7px;
+        }
+        .note-block-private {
+            background: rgba(0, 0, 0, 0.035);
+            border-left: 2.5px solid var(--wood);
+        }
+        .note-block-feedback {
+            background: #ffffff;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+        .note-block-cancel {
+            background: var(--danger-bg);
+            color: #7f1d1d;
+            border: 1px solid var(--danger-border);
+        }
+        .note-block strong {
+            color: var(--tuxedo-black);
+        }
+        .note-block-cancel strong {
+            color: #7f1d1d;
+        }
+        .attachment-link {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-top: 6px;
+            font-size: 0.79rem;
+            font-weight: 700;
+            color: var(--nature-green);
+            text-decoration: none;
+        }
+        .attachment-link:hover {
+            text-decoration: underline;
+        }
 
-        /* Next Lesson & Unavailability Note Helper Card */
-        .note-helper-card { background: #f6faf7; border: 1px solid #c8dfd0; border-left: 5px solid var(--nature-green); border-radius: 8px; padding: 14px; margin-top: 8px; margin-bottom: 12px; }
-        .note-helper-header { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 13px; color: var(--tuxedo-black); margin-bottom: 8px; }
-        .note-preview { font-size: 13.5px; color: #2c362c; background: #ffffff; border: 1px solid #e0e8e2; border-radius: 6px; padding: 10px; line-height: 1.45; margin-bottom: 10px; white-space: pre-wrap; }
-        .note-actions { display: flex; align-items: center; gap: 10px; }
-        .copy-feedback-btn { width: auto; padding: 7px 13px; font-size: 13px; background: var(--nature-green); border-color: var(--nature-green); box-shadow: none; }
-        .copy-feedback-btn:hover { background: var(--tuxedo-black); border-color: var(--tuxedo-black); }
-        .mini-btn { width: auto; padding: 4px 10px; font-size: 12px; background: #ffffff; color: var(--tuxedo-black); border: 1px solid #ccc; box-shadow: none; }
-        .mini-btn:hover { background: #eee; border-color: #bbb; color: var(--tuxedo-black); }
-        .copy-status { font-size: 12px; font-weight: 700; color: var(--nature-green); }
+        /* Inline AI Schedule Note */
+        .ai-note-chip {
+            margin-top: 8px;
+            background: #f2f8f4;
+            border: 1px solid #c6dfd0;
+            border-radius: 10px;
+            padding: 9px 11px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .ai-note-body {
+            font-size: 0.81rem;
+            color: #1f3a28;
+            line-height: 1.42;
+            flex: 1;
+        }
+        .ai-note-actions {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Attachment & PAYG Bottom Row */
+        .bottom-controls-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 12px 0 14px;
+        }
+        .file-picker-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            background: var(--surface-subtle);
+            border: 1.5px dashed var(--border-strong);
+            border-radius: 10px;
+            padding: 8px 12px;
+            min-height: 42px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            cursor: pointer;
+            max-width: 100%;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .file-picker-pill:hover {
+            border-color: var(--nature-green);
+            background: #eef5ef;
+        }
+        .file-picker-pill input[type="file"] {
+            display: none;
+        }
+        .file-name-text {
+            max-width: 210px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .payg-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: #fff8e6;
+            border: 1.5px solid #ffd97d;
+            border-radius: 10px;
+            padding: 8px 13px;
+            min-height: 42px;
+            color: #7c5200;
+            font-size: 0.83rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+        .payg-pill.is-disabled {
+            opacity: 0.65;
+            cursor: not-allowed;
+        }
+        .payg-pill input[type="checkbox"] {
+            width: 17px;
+            height: 17px;
+            min-height: 17px;
+            margin: 0;
+            accent-color: #b45309;
+            cursor: pointer;
+        }
+        .payg-nudge-tag {
+            background: #fde68a;
+            color: #78350f;
+            font-size: 0.71rem;
+            font-weight: 800;
+            padding: 2px 7px;
+            border-radius: 999px;
+        }
+
+        /* Edit Lesson Modal Extras */
+        .edit-lock-banner {
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn);
+            border-radius: 9px;
+            padding: 10px 12px;
+            font-size: 0.82rem;
+            line-height: 1.45;
+            margin-bottom: 14px;
+            font-weight: 600;
+        }
+        .edit-modal-note {
+            font-size: 0.78rem;
+            color: var(--text-muted);
+            margin: 6px 0 16px;
+            line-height: 1.4;
+        }
+
+        @media (max-width: 620px) {
+            #pupilSelect {
+                max-width: 100%;
+                width: 100%;
+            }
+            .ai-note-chip {
+                flex-direction: column;
+            }
+        }
     </style>
-    <link rel="stylesheet" href="css/studio.css">
 </head>
-<body>
-    <div class="header-container"><div class="emojis" data-banner-emojis data-functional-emoji="📝" data-random-count="2">📝 🎹 🌿</div><h1>Lesson Logger</h1></div>
+<body data-active-tab="teach" data-full-bleed="true">
 
-    <!-- PUPIL SELECTION CARD -->
-    <div class="card">
-        <h3>Select Student</h3>
-        <select id="pupilSelect" onchange="handlePupilChange()"><option value="">-- Choose a Pupil --</option></select>
-        <div id="slotQuickPickContainer" style="display: none;">
-            <button type="button" id="slotQuickPickBtn" class="quick-pick-btn" onclick="selectSuggestedPupil()"></button>
-        </div>
-    </div>
-    
-    <div class="card" id="historyCard" style="display:none;">
-        <h3>Recent Lessons</h3>
-        <div id="historyBox"></div>
-        <div id="billingTileContainer"></div>
-        <div id="availabilityTileContainer"></div>
-    </div>
-
-    <div class="card" id="formCard" style="display:none;">
-        <h3>Today's Lesson</h3>
-
-        <!-- LESSON DATE/TIME FIRST -->
-        <label>Lesson Date & Time:</label>
-        <input type="datetime-local" id="lessonDateTime" required>
-        
-        <!-- ATTENDANCE -->
-        <label>Attendance:</label>
-        <select id="attendanceSelect" onchange="handleAttendanceChange()"></select>
-        
-        <!-- FIELDS FOR 'PRESENT' -->
-        <div id="presentFields">
-            <label>Location:</label><select id="locationSelect"></select>
-            <label>Duration (mins):</label><input type="number" id="duration" value="30">
-            <label>Private Notes (Not Emailed):</label><textarea id="comments" rows="3" placeholder="Notes for your own records..."></textarea>
-
-            <!-- NEXT LESSON & UNAVAILABILITY NOTE CARD -->
-            <div class="note-helper-card" id="nextLessonNoteCard" style="display: none;">
-                <div class="note-helper-header">
-                    <span>📅 Next Lesson &amp; Unavailability Note</span>
-                    <button type="button" class="mini-btn" onclick="generateNextLessonNote()">Regenerate</button>
+    <main class="page-shell teach-shell">
+        <!-- SLIM TOP PUPIL BAR + QUICK PICK + COMPACT STATUS PILLS -->
+        <div class="card card-compact" style="margin-bottom: 16px;">
+            <div class="pupil-bar">
+                <div class="pupil-picker-group">
+                    <label for="pupilSelect" class="pupil-picker-label">Student</label>
+                    <select id="pupilSelect" onchange="handlePupilChange()">
+                        <option value="">-- Choose a Pupil --</option>
+                    </select>
+                    <div id="slotQuickPickContainer" style="display: none;">
+                        <button type="button" id="slotQuickPickBtn" class="btn btn-secondary btn-sm" onclick="selectSuggestedPupil()"></button>
+                    </div>
                 </div>
-                <div id="nextLessonNotePreview" class="note-preview">Generating note...</div>
-                <div class="note-actions">
-                    <button type="button" class="copy-feedback-btn" onclick="copyNoteToFeedback()">Copy to Feedback</button>
-                    <span id="copyNoteStatus" class="copy-status"></span>
+
+                <div id="pupilStatusPills" class="status-strip"></div>
+            </div>
+        </div>
+
+        <!-- EMPTY STATE BEFORE SELECTING A PUPIL -->
+        <div id="emptyTeachState" class="card empty-teach-card">
+            <h2>Ready for Your Next Lesson</h2>
+            <p style="margin: 0 auto 16px; max-width: 460px; font-size: 0.92rem;">
+                Select a student above at the start of the lesson to keep their previous notes pinned alongside today's log.
+            </p>
+            <div id="emptyQuickPickWrap" style="display: none;">
+                <button type="button" id="emptyQuickPickBtn" class="btn btn-secondary" onclick="selectSuggestedPupil()"></button>
+            </div>
+        </div>
+
+        <!-- 2-COLUMN SIDE-BY-SIDE TEACH WORKSPACE -->
+        <div id="teachWorkspace" class="split-teach" style="display: none;">
+
+            <!-- LEFT COLUMN: PINNED PREVIOUS LESSONS REFERENCE -->
+            <section class="card" id="historyCard">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Previous Lessons</h2>
+                        <p class="card-subtitle">Pinned reference while you teach</p>
+                    </div>
+                    <div class="history-card-header-right">
+                        <span id="pupilSlotBadge" class="pill pill-muted"></span>
+                        <button type="button" id="historyDrawerToggle" class="history-drawer-toggle" aria-expanded="false" aria-controls="historyBox" onclick="toggleHistoryDrawer()">
+                            <span id="historyDrawerLabel">Show History</span>
+                            <span id="historyDrawerChevron" aria-hidden="true">▾</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="historyBox" class="history-list"></div>
+            </section>
+
+            <!-- RIGHT COLUMN: TODAY'S LESSON FORM -->
+            <section class="card" id="formCard">
+                <div class="card-header">
+                    <h2 class="card-title">Today's Lesson</h2>
+
+                    <!-- Segmented Attendance Toggle -->
+                    <div class="segmented-control" role="tablist" aria-label="Lesson Attendance Mode">
+                        <button type="button" id="modePresentBtn" role="tab" aria-selected="true" class="segmented-btn active" onclick="setAttendanceMode('present')">
+                            ✓ Present
+                        </button>
+                        <button type="button" id="modeCancelBtn" role="tab" aria-selected="false" class="segmented-btn" onclick="setAttendanceMode('cancelled')">
+                            ✕ Cancelled / Missed
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Hidden backing select preserving full attendance_rules ID compatibility -->
+                <select id="attendanceSelect" style="display: none;" onchange="handleAttendanceChange()"></select>
+
+                <!-- Compact 3-Column Metadata Row -->
+                <div class="form-grid-3" style="margin-bottom: 12px;">
+                    <div>
+                        <label class="form-label" for="lessonDateTime">Date &amp; Time</label>
+                        <input type="datetime-local" id="lessonDateTime" required>
+                    </div>
+                    <div id="locationFieldWrap">
+                        <label class="form-label" for="locationSelect">Location</label>
+                        <select id="locationSelect"></select>
+                    </div>
+                    <div id="durationFieldWrap">
+                        <label class="form-label" for="duration">Duration (mins)</label>
+                        <input type="number" id="duration" value="30" min="5" step="5">
+                    </div>
+                </div>
+
+                <!-- FIELDS FOR 'PRESENT' -->
+                <div id="presentFields">
+                    <div class="form-group">
+                        <label class="form-label" for="comments">🔒 Private Notes <span class="label-hint">(Not emailed)</span></label>
+                        <textarea id="comments" rows="2" placeholder="Notes for your own reference next lesson..."></textarea>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 8px;">
+                        <label class="form-label" for="feedback">✉️ Feedback <span class="label-hint">(Emailed to parent / pupil)</span></label>
+                        <textarea id="feedback" rows="3" placeholder="Great focus today! Keep practising..."></textarea>
+
+                        <!-- Compact Inline AI Next-Lesson & Unavailability Chip -->
+                        <div class="ai-note-chip" id="nextLessonNoteCard" style="display: none;">
+                            <div class="ai-note-body">
+                                <strong>✨ Schedule Note:</strong>
+                                <span id="nextLessonNotePreview">Generating note...</span>
+                            </div>
+                            <div class="ai-note-actions">
+                                <button type="button" class="btn btn-outline btn-xs" title="Regenerate note" aria-label="Regenerate schedule note" onclick="generateNextLessonNote()">↻</button>
+                                <button type="button" class="btn btn-secondary btn-xs" onclick="copyNoteToFeedback()">+ Insert into Feedback</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- FIELDS FOR CANCELLATIONS / MISSED -->
+                <div id="cancelledFields" style="display: none;">
+                    <div class="form-grid-2" style="margin-bottom: 12px;">
+                        <div>
+                            <label class="form-label" for="cancelRuleSelect">Cancellation / Absence Type</label>
+                            <select id="cancelRuleSelect" onchange="handleCancelRuleSelectChange()"></select>
+                        </div>
+                        <div>
+                            <label class="form-label" for="cancellationDate">Cancelled Date</label>
+                            <input type="date" id="cancellationDate">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="cancellationDetails">Cancellation Details / Reason</label>
+                        <textarea id="cancellationDetails" rows="3" placeholder="Reason for cancellation or absence..."></textarea>
+                    </div>
+                </div>
+
+                <!-- Attachment + Smart PAYG Controls -->
+                <div class="bottom-controls-row">
+                    <label id="filePickerLabel" class="file-picker-pill">
+                        <span>📎</span>
+                        <span id="filePickerText" class="file-name-text">Attach File (Sheet music / audio)</span>
+                        <input type="file" id="fileInput" onchange="updateFilePickerLabel()">
+                    </label>
+
+                    <label class="payg-pill" id="paygContainer">
+                        <input type="checkbox" id="isPaygCheckbox">
+                        <span>Flag as PAYG</span>
+                        <span id="paygHintBadge" class="payg-nudge-tag" style="display: none;"></span>
+                    </label>
+                </div>
+
+                <button type="button" id="saveBtn" class="btn btn-primary btn-block" onclick="saveLesson()">Save Lesson</button>
+            </section>
+
+        </div>
+    </main>
+
+    <!-- EDIT LESSON MODAL (Stage 2.4) -->
+    <div id="editLessonBackdrop" class="studio-modal-backdrop" style="display: none;" role="presentation" onclick="handleEditBackdropClick(event)">
+        <div class="studio-modal-dialog studio-modal-dialog-lg" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+            <h2 class="studio-modal-title" id="editModalTitle">Edit Lesson</h2>
+            <p id="editModalSubtitle" class="card-subtitle" style="margin-bottom: 14px;"></p>
+
+            <div id="editPaygLockBanner" class="edit-lock-banner" style="display: none;">
+                🔒 This lesson's PAYG charge has already been requested via GoCardless. Date, attendance, location, duration, and the PAYG flag are locked so your ledger stays in sync — you can still update notes or feedback.
+            </div>
+
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+                <div>
+                    <label class="form-label" for="editDateTime">Date &amp; Time</label>
+                    <input type="datetime-local" id="editDateTime" required>
+                </div>
+                <div>
+                    <label class="form-label" for="editAttendance">Attendance</label>
+                    <select id="editAttendance" onchange="handleEditAttendanceChange()"></select>
                 </div>
             </div>
 
-            <label>Feedback (Emailed to Customer):</label><textarea id="feedback" rows="4" placeholder="Great job today! Keep practicing..."></textarea>
-            <label>Attach File (Sheet music, audio, etc.):</label><input type="file" id="fileInput">
-        </div>
+            <div class="form-grid-2" style="margin-bottom: 12px;">
+                <div>
+                    <label class="form-label" for="editLocation">Location</label>
+                    <select id="editLocation"></select>
+                </div>
+                <div>
+                    <label class="form-label" for="editDuration">Duration (mins)</label>
+                    <input type="number" id="editDuration" min="5" step="5">
+                </div>
+            </div>
 
-        <!-- FIELDS FOR CANCELLATIONS / NO-SHOWS -->
-        <div id="cancelledFields" style="display: none;">
-            <label>Cancellation Date:</label>
-            <input type="date" id="cancellationDate">
-            <label>Cancellation Details / Reason:</label>
-            <textarea id="cancellationDetails" rows="3" placeholder="Reason for cancellation..."></textarea>
+            <div id="editPresentFields">
+                <div class="form-group">
+                    <label class="form-label" for="editComments">🔒 Private Notes</label>
+                    <textarea id="editComments" rows="2"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editFeedback">✉️ Feedback</label>
+                    <textarea id="editFeedback" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div id="editCancelledFields" style="display: none;">
+                <div class="form-group">
+                    <label class="form-label" for="editCancellationDate">Cancelled Date</label>
+                    <input type="date" id="editCancellationDate">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="editCancellationDetails">Cancellation Details / Reason</label>
+                    <textarea id="editCancellationDetails" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div id="editPaygWrap" style="margin-bottom: 10px;">
+                <label class="payg-pill" id="editPaygLabel">
+                    <input type="checkbox" id="editPaygCheckbox">
+                    <span>Flag as PAYG (Trigger Nightly Charge)</span>
+                </label>
+            </div>
+
+            <p class="edit-modal-note">
+                Saving updates this lesson in your database and automatically recalculates the lesson fee. It does not re-send emails.
+            </p>
+
+            <div class="studio-modal-actions">
+                <button type="button" class="btn btn-outline" onclick="closeEditLessonModal()">Cancel</button>
+                <button type="button" id="editSaveBtn" class="btn btn-primary" onclick="saveEditedLesson()">Save Changes</button>
+            </div>
         </div>
-        
-        <!-- PAYG (CONDITIONAL BASED ON BILL FLAG) -->
-        <div class="payg-container" id="paygContainer">
-            <label><input type="checkbox" id="isPaygCheckbox"> Flag as PAYG (Trigger Nightly Charge)</label>
-        </div>
-        
-        <button id="saveBtn" onclick="saveLesson()">Save Lesson</button>
     </div>
 
     <script>
-        console.log("Logger script parsed...");
-        
-        const EMAILJS_PUBLIC_KEY = 'LnTC1Ncj8AZSJr9ge'; 
+        const EMAILJS_PUBLIC_KEY = 'LnTC1Ncj8AZSJr9ge';
         const EMAILJS_SERVICE_ID = 'service_6h8d5nf';
         const EMAILJS_TEMPLATE_ID = 'template_p8h1t8n';
         emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
@@ -171,10 +618,83 @@
         let unavailablePeriods = [];
         let academicYearLessons = [];
         let currentPupilLessons = [];
+        let currentBalanceData = null;
         let suggestedSlotMatch = null;
         let cachedGeminiApiKey = null;
         let cachedEmailIdentity = null;
         let latestGeneratedNote = '';
+        let attendanceMode = 'present';
+        let editingLesson = null;
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function formatLocalDateTimeInput(isoOrDate) {
+            const d = new Date(isoOrDate);
+            if (isNaN(d)) return '';
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
+        function isLessonPaygLocked(lesson) {
+            if (!lesson) return false;
+            return String(lesson.payg_status || '').toLowerCase() === 'requested' || Boolean(lesson.payg_id);
+        }
+
+        function updateFilePickerLabel() {
+            const file = document.getElementById('fileInput').files[0];
+            document.getElementById('filePickerText').textContent = file
+                ? file.name
+                : 'Attach File (Sheet music / audio)';
+        }
+
+        function syncHistoryDrawerForViewport(forceCollapsed = null) {
+            const card = document.getElementById('historyCard');
+            const btn = document.getElementById('historyDrawerToggle');
+            const label = document.getElementById('historyDrawerLabel');
+            const chev = document.getElementById('historyDrawerChevron');
+            const count = Math.min(currentPupilLessons.length, 6);
+
+            if (forceCollapsed !== null) {
+                card.classList.toggle('drawer-collapsed', forceCollapsed);
+            } else if (window.innerWidth < 1024 && !card.dataset.userToggled) {
+                card.classList.add('drawer-collapsed');
+            } else if (window.innerWidth >= 1024) {
+                card.classList.remove('drawer-collapsed');
+            }
+
+            const isCollapsed = card.classList.contains('drawer-collapsed');
+            btn.setAttribute('aria-expanded', isCollapsed ? 'false' : 'true');
+            label.textContent = isCollapsed ? `Show History (${count})` : 'Hide History';
+            chev.textContent = isCollapsed ? '▾' : '▴';
+        }
+
+        function toggleHistoryDrawer() {
+            const card = document.getElementById('historyCard');
+            card.dataset.userToggled = 'true';
+            syncHistoryDrawerForViewport(!card.classList.contains('drawer-collapsed'));
+        }
+
+        window.addEventListener('resize', () => {
+            if (document.getElementById('teachWorkspace').style.display !== 'none') {
+                syncHistoryDrawerForViewport();
+            }
+        });
 
         async function getTeacherEmailIdentity() {
             if (cachedEmailIdentity) return cachedEmailIdentity;
@@ -369,9 +889,12 @@
             suggestedSlotMatch = findCurrentOrNextPupil(new Date());
             const container = document.getElementById('slotQuickPickContainer');
             const btn = document.getElementById('slotQuickPickBtn');
+            const emptyWrap = document.getElementById('emptyQuickPickWrap');
+            const emptyBtn = document.getElementById('emptyQuickPickBtn');
 
             if (!suggestedSlotMatch) {
                 container.style.display = 'none';
+                emptyWrap.style.display = 'none';
                 return;
             }
 
@@ -379,10 +902,14 @@
             const timeStr = start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
             const dayStr = SHORT_DAY_NAMES[start.getDay()];
 
-            btn.textContent = isCurrent
+            const label = isCurrent
                 ? `⚡ Current Slot: ${pupil.pupil_name} (${timeStr})`
                 : `⏭️ Next Slot: ${pupil.pupil_name} (${dayStr} ${timeStr})`;
+
+            btn.textContent = label;
+            emptyBtn.textContent = label;
             container.style.display = 'block';
+            emptyWrap.style.display = 'block';
         }
 
         function selectSuggestedPupil() {
@@ -411,8 +938,49 @@
                 `${todayStr}T${pad(rounded.getHours())}:${pad(rounded.getMinutes())}`;
         }
 
+        function getPresentRule() {
+            return attendanceRules.find(a => (a.description || '').toLowerCase().includes('present')) || attendanceRules[0];
+        }
+
+        function getNonPresentRules() {
+            return attendanceRules.filter(a => !(a.description || '').toLowerCase().includes('present'));
+        }
+
+        function setAttendanceMode(mode) {
+            attendanceMode = mode;
+            const presentBtn = document.getElementById('modePresentBtn');
+            const cancelBtn = document.getElementById('modeCancelBtn');
+            const attSelect = document.getElementById('attendanceSelect');
+            const cancelRuleSelect = document.getElementById('cancelRuleSelect');
+
+            const isPresent = mode === 'present';
+            presentBtn.classList.toggle('active', isPresent);
+            presentBtn.setAttribute('aria-selected', isPresent ? 'true' : 'false');
+            cancelBtn.classList.toggle('active', !isPresent);
+            cancelBtn.setAttribute('aria-selected', !isPresent ? 'true' : 'false');
+
+            if (isPresent) {
+                const pRule = getPresentRule();
+                if (pRule) attSelect.value = pRule.id;
+            } else {
+                const nonPresent = getNonPresentRules();
+                if (nonPresent.length > 0) {
+                    if (!nonPresent.some(r => String(r.id) === String(cancelRuleSelect.value))) {
+                        cancelRuleSelect.value = nonPresent[0].id;
+                    }
+                    attSelect.value = cancelRuleSelect.value;
+                }
+            }
+            handleAttendanceChange();
+        }
+
+        function handleCancelRuleSelectChange() {
+            const val = document.getElementById('cancelRuleSelect').value;
+            document.getElementById('attendanceSelect').value = val;
+            handleAttendanceChange();
+        }
+
         async function initApp() {
-            console.log("initApp triggered...");
             try {
                 const now = new Date();
                 const { academicStart, academicEnd } = getAcademicYearBounds(now);
@@ -429,63 +997,102 @@
                         .gt('end_at', scanStart.toISOString()),
                     window.supabaseClient
                         .from('lessons')
-                        .select('pupil_id, created_at, attendance')
+                        .select('id, pupil_id, created_at, attendance')
                         .gte('created_at', academicStart.toISOString())
                 ]);
 
-                if (pupilsRes.error) console.error("Pupils DB Error:", pupilsRes.error);
+                if (pupilsRes.error) console.error('Pupils DB Error:', pupilsRes.error);
 
-                pupils = pupilsRes.data || []; 
-                locations = locsRes.data || []; 
+                pupils = pupilsRes.data || [];
+                locations = locsRes.data || [];
                 attendanceRules = rulesRes.data || [];
                 unavailablePeriods = periodsRes.data || [];
                 academicYearLessons = yearLessonsRes.data || [];
-                
+
                 const pupilSelect = document.getElementById('pupilSelect');
-                pupils.forEach(p => { let opt = document.createElement('option'); opt.value = p.pupil_id; opt.textContent = p.pupil_name; pupilSelect.appendChild(opt); });
+                pupils.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.pupil_id;
+                    const hasDay = p.lesson_day !== null && p.lesson_day !== undefined;
+                    const slotHint = (hasDay && p.lesson_time)
+                        ? ` (${SHORT_DAY_NAMES[Number(p.lesson_day)]} ${String(p.lesson_time).slice(0, 5)})`
+                        : '';
+                    opt.textContent = `${p.pupil_name}${slotHint}`;
+                    pupilSelect.appendChild(opt);
+                });
 
                 const locSelect = document.getElementById('locationSelect');
-                locations.forEach(l => { let opt = document.createElement('option'); opt.value = l.id; opt.textContent = l.location_name; locSelect.appendChild(opt); });
+                const editLocSelect = document.getElementById('editLocation');
+                locations.forEach(l => {
+                    const opt = document.createElement('option');
+                    opt.value = l.id;
+                    opt.textContent = l.location_name;
+                    locSelect.appendChild(opt);
+
+                    const eOpt = opt.cloneNode(true);
+                    editLocSelect.appendChild(eOpt);
+                });
 
                 const attSelect = document.getElementById('attendanceSelect');
-                attendanceRules.forEach(a => { 
-                    let opt = document.createElement('option'); 
-                    opt.value = a.id; 
-                    opt.textContent = a.description; 
-                    attSelect.appendChild(opt); 
-                    if(a.description.toLowerCase().includes('present')) { opt.selected = true; } 
+                const cancelRuleSelect = document.getElementById('cancelRuleSelect');
+                const editAttSelect = document.getElementById('editAttendance');
+                attendanceRules.forEach(a => {
+                    const opt = document.createElement('option');
+                    opt.value = a.id;
+                    opt.textContent = a.description;
+                    if ((a.description || '').toLowerCase().includes('present')) {
+                        opt.selected = true;
+                    } else {
+                        const cOpt = document.createElement('option');
+                        cOpt.value = a.id;
+                        cOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
+                        cancelRuleSelect.appendChild(cOpt);
+                    }
+                    attSelect.appendChild(opt);
+
+                    const eOpt = document.createElement('option');
+                    eOpt.value = a.id;
+                    eOpt.textContent = `${a.description} (${a.bill ? 'Billable' : 'No charge'})`;
+                    editAttSelect.appendChild(eOpt);
                 });
-                
+
                 setupQuickPickButton();
-                handleAttendanceChange();
-                
-            } catch (error) { 
-                console.error("Critical Error during initialization:", error); 
-                window.StudioUI.showToast("App failed to initialise: " + (error.message || "Check console."), "error");
+                setAttendanceMode('present');
+
+                // Support optional ?pupilId= deep-link
+                const urlPupilId = new URLSearchParams(window.location.search).get('pupilId');
+                if (urlPupilId && pupils.some(p => String(p.pupil_id) === String(urlPupilId))) {
+                    pupilSelect.value = urlPupilId;
+                    handlePupilChange();
+                }
+            } catch (error) {
+                console.error('Critical Error during initialization:', error);
+                notify('App failed to initialise. Please refresh the page.', 'error');
             }
         }
 
         function handleAttendanceChange() {
             const attId = document.getElementById('attendanceSelect').value;
             const rule = attendanceRules.find(a => a.id == attId);
-            
+
             const presentFields = document.getElementById('presentFields');
             const cancelledFields = document.getElementById('cancelledFields');
+            const filePickerLabel = document.getElementById('filePickerLabel');
             const paygContainer = document.getElementById('paygContainer');
             const isPaygCheckbox = document.getElementById('isPaygCheckbox');
 
             if (rule) {
-                if (rule.description.toLowerCase().includes('present')) {
-                    presentFields.style.display = 'block';
-                    cancelledFields.style.display = 'none';
-                } else {
-                    presentFields.style.display = 'none';
-                    cancelledFields.style.display = 'block';
+                const isPresent = (rule.description || '').toLowerCase().includes('present');
+                presentFields.style.display = isPresent ? 'block' : 'none';
+                filePickerLabel.style.display = isPresent ? 'inline-flex' : 'none';
+                cancelledFields.style.display = isPresent ? 'none' : 'block';
+
+                if (!isPresent && !document.getElementById('cancellationDate').value) {
                     document.getElementById('cancellationDate').value = new Date().toISOString().split('T')[0];
                 }
 
                 if (rule.bill === true) {
-                    paygContainer.style.display = 'flex';
+                    paygContainer.style.display = 'inline-flex';
                 } else {
                     paygContainer.style.display = 'none';
                     isPaygCheckbox.checked = false;
@@ -493,13 +1100,7 @@
             }
         }
 
-        function renderPupilAvailabilityTile(selectedPupil) {
-            const container = document.getElementById('availabilityTileContainer');
-            if (!selectedPupil) {
-                container.innerHTML = '';
-                return;
-            }
-
+        function computePupilPlanSnapshot(selectedPupil) {
             const now = new Date();
             const { academicEnd } = getAcademicYearBounds(now);
             const tomorrowStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0);
@@ -507,8 +1108,9 @@
             const cancelledKeys = getCancelledDateKeySet(currentPupilLessons);
 
             const hasDay = selectedPupil.lesson_day !== null && selectedPupil.lesson_day !== undefined;
-            const dayLabel = hasDay ? DAY_NAMES[Number(selectedPupil.lesson_day)] : 'Not set';
-            const timeLabel = selectedPupil.lesson_time ? String(selectedPupil.lesson_time).slice(0, 5) : 'Not set';
+            const hasTime = Boolean(selectedPupil.lesson_time);
+            const dayLabel = hasDay ? SHORT_DAY_NAMES[Number(selectedPupil.lesson_day)] : '';
+            const timeLabel = hasTime ? String(selectedPupil.lesson_time).slice(0, 5) : '';
 
             const taken = academicYearLessons.filter(l => {
                 if (l.pupil_id != selectedPupil.pupil_id) return false;
@@ -521,47 +1123,433 @@
             const planTotal = hasPlan ? parseInt(selectedPupil.plan_lessons, 10) : null;
             const needed = hasPlan ? Math.max(0, planTotal - taken) : null;
 
-            const availableSlots = (hasDay && selectedPupil.lesson_time)
+            const availableSlots = (hasDay && hasTime)
                 ? getPupilSlotOccurrences(selectedPupil, scanStart, academicEnd, true, cancelledKeys).length
                 : null;
 
             const buffer = (availableSlots !== null && needed !== null) ? availableSlots - needed : null;
 
-            let cardStatusClass = '';
-            let pillHtml = '';
-            if (buffer === null) {
-                pillHtml = `<span class="status-pill pill-muted">Slot/Plan Incomplete</span>`;
-            } else if (buffer < 0) {
-                cardStatusClass = 'status-short';
-                pillHtml = `<span class="status-pill pill-short">${Math.abs(buffer)} Short</span>`;
-            } else if (buffer <= 1) {
-                cardStatusClass = 'status-tight';
-                pillHtml = `<span class="status-pill pill-tight">${buffer === 0 ? 'Exact Fit' : '+1 Buffer'}</span>`;
-            } else {
-                pillHtml = `<span class="status-pill pill-ok">+${buffer} Buffer</span>`;
+            return {
+                hasDay,
+                hasTime,
+                dayLabel,
+                timeLabel,
+                taken,
+                hasPlan,
+                planTotal,
+                needed,
+                availableSlots,
+                buffer
+            };
+        }
+
+        function renderTopStatusPills(selectedPupil, balanceData) {
+            const strip = document.getElementById('pupilStatusPills');
+            const slotBadge = document.getElementById('pupilSlotBadge');
+            const paygHint = document.getElementById('paygHintBadge');
+
+            if (!selectedPupil) {
+                strip.innerHTML = '';
+                slotBadge.textContent = '';
+                paygHint.style.display = 'none';
+                return;
             }
 
-            const slotLine = (hasDay && selectedPupil.lesson_time)
-                ? `${dayLabel} at ${timeLabel} (${selectedPupil.default_duration || 30} mins)`
-                : 'Normal day/time not set';
+            const snap = computePupilPlanSnapshot(selectedPupil);
 
-            const planLine = hasPlan
-                ? `${taken} taken of ${planTotal} (${needed} remaining)`
-                : `${taken} taken this year (no plan target set)`;
+            // Left column header slot badge
+            if (snap.hasDay && snap.hasTime) {
+                slotBadge.className = 'pill pill-muted';
+                slotBadge.textContent = `${snap.dayLabel} ${snap.timeLabel} • ${selectedPupil.default_duration || 30}m`;
+            } else {
+                slotBadge.className = 'pill pill-warn';
+                slotBadge.innerHTML = `<a href="edit-details.html" style="color:inherit;text-decoration:none;">Set Normal Slot ↗</a>`;
+            }
 
-            const slotsLine = availableSlots !== null
-                ? `${availableSlots} available slots left up to 1st Aug`
-                : 'Set normal day & time to count slots';
+            // Smart PAYG nudge badge (never auto-checks live billing)
+            if (snap.hasPlan && snap.taken >= snap.planTotal) {
+                paygHint.textContent = `Plan Full (${snap.taken}/${snap.planTotal})`;
+                paygHint.style.display = 'inline-block';
+            } else if (!snap.hasPlan) {
+                paygHint.textContent = 'No Annual Plan';
+                paygHint.style.display = 'inline-block';
+            } else {
+                paygHint.style.display = 'none';
+            }
 
-            container.innerHTML = `
-                <h4>Plan &amp; Availability (to 1st Aug)</h4>
-                <div class="availability-card ${cardStatusClass}">
-                    <div><strong>Normal Slot:</strong> ${slotLine}</div>
-                    <div><strong>Payment Plan:</strong> ${planLine}</div>
-                    <div><strong>Calendar Check:</strong> ${slotsLine} ${pillHtml}</div>
-                </div>
-            `;
+            const pills = [];
+
+            // 1. Account Balance Pill
+            if (balanceData) {
+                const bal = parseFloat(balanceData.current_balance_owed || 0);
+                const absFormatted = `£${Math.abs(bal).toFixed(2)}`;
+                let balClass = 'pill-ok';
+                let balLabel = `💰 Settled (£0.00)`;
+                if (bal > 0) {
+                    balClass = 'pill-danger';
+                    balLabel = `💰 Owed: ${absFormatted}`;
+                } else if (bal < 0) {
+                    balClass = 'pill-ok';
+                    balLabel = `💰 Credit: ${absFormatted}`;
+                }
+                pills.push(
+                    `<a href="statement.html?customerId=${encodeURIComponent(balanceData.customer_id)}" target="_blank" rel="noopener" class="pill pill-link ${balClass}" title="Open Statement for ${escapeHtml(balanceData.customer_name)}">${balLabel} · Statement ↗</a>`
+                );
+            } else if (selectedPupil.customer) {
+                pills.push(`<span class="pill pill-muted">💰 Account: £0.00</span>`);
+            }
+
+            // 2. Plan & Buffer Pill (links to existing pages until Stages 3/6 unify them)
+            if (!snap.hasPlan) {
+                pills.push(`<a href="edit-details.html" class="pill pill-link pill-muted">📊 Ad-hoc (${snap.taken} taken)</a>`);
+            } else if (snap.buffer === null) {
+                pills.push(`<a href="edit-details.html" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · Set Slot ↗</a>`);
+            } else if (snap.buffer < 0) {
+                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-danger">📊 Plan: ${snap.taken}/${snap.planTotal} · ${Math.abs(snap.buffer)} Short</a>`);
+            } else if (snap.buffer <= 1) {
+                const bText = snap.buffer === 0 ? 'Exact Fit' : '+1 Buffer';
+                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-warn">📊 Plan: ${snap.taken}/${snap.planTotal} · ${bText}</a>`);
+            } else {
+                pills.push(`<a href="plan-tracker.html" class="pill pill-link pill-ok">📊 Plan: ${snap.taken}/${snap.planTotal} · +${snap.buffer} Buffer</a>`);
+            }
+
+            strip.innerHTML = pills.join('');
         }
+
+        function renderHistoryList() {
+            const history = currentPupilLessons.slice(0, 6);
+            const historyBox = document.getElementById('historyBox');
+
+            if (history.length === 0) {
+                historyBox.innerHTML = '<div class="history-item" style="color:var(--text-muted);">No previous lessons recorded yet.</div>';
+                syncHistoryDrawerForViewport();
+                return;
+            }
+
+            historyBox.innerHTML = history.map(lesson => {
+                const dateObj = new Date(lesson.created_at);
+                const date = dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+                const time = dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+
+                const rule = attendanceRules.find(a => a.id == lesson.attendance);
+                const attText = rule?.description || 'Lesson';
+                const isCancel = Boolean(lesson.cancellation_details || lesson.cancellation_date) ||
+                    attText.toLowerCase().includes('cancel') || attText.toLowerCase().includes('miss');
+
+                const locked = isLessonPaygLocked(lesson);
+                let paygBadge = '';
+                if (locked) {
+                    paygBadge = `<span class="payg-locked-badge" title="PAYG charge already requested via GoCardless">🔒 PAYG Charged</span>`;
+                } else if (lesson.payg) {
+                    paygBadge = `<span class="payg-badge">PAYG</span>`;
+                }
+
+                const feeNum = parseFloat(lesson.lesson_fee);
+                const feeMeta = (!isNaN(feeNum) && feeNum > 0) ? ` · £${feeNum.toFixed(2)}` : '';
+
+                let bodyHtml = '';
+                if (lesson.cancellation_details || lesson.cancellation_date) {
+                    const cDateLabel = lesson.cancellation_date ? ` (${escapeHtml(lesson.cancellation_date)})` : '';
+                    bodyHtml = `<div class="note-block note-block-cancel"><strong>Cancelled${cDateLabel}:</strong> ${escapeHtml(lesson.cancellation_details || attText)}</div>`;
+                } else {
+                    if (lesson.comments) {
+                        bodyHtml += `<div class="note-block note-block-private"><strong>🔒 Private:</strong> ${escapeHtml(lesson.comments)}</div>`;
+                    }
+                    if (lesson.feedback) {
+                        bodyHtml += `<div class="note-block note-block-feedback"><strong>✉️ Sent:</strong> ${escapeHtml(lesson.feedback)}</div>`;
+                    }
+                    if (!lesson.comments && !lesson.feedback) {
+                        bodyHtml += `<div class="note-block" style="color:var(--text-muted);font-style:italic;padding-left:0;">No written notes recorded.</div>`;
+                    }
+                }
+
+                const fileLinkHtml = lesson.file_upload
+                    ? `<a href="${escapeHtml(lesson.file_upload)}" target="_blank" rel="noopener" class="attachment-link">📎 View Attachment</a>`
+                    : '';
+
+                const deleteDisabledAttr = locked
+                    ? `disabled title="Cannot delete — PAYG charge already requested via GoCardless"`
+                    : `title="Delete lesson"`;
+                const editTitle = locked
+                    ? 'Edit notes/feedback (fee fields locked because PAYG was requested)'
+                    : 'Edit lesson';
+
+                return `
+                    <div class="history-item${isCancel ? ' is-cancelled' : ''}">
+                        <div class="history-top">
+                            <div class="history-meta-left">
+                                <span class="date-badge">${escapeHtml(date)} • ${escapeHtml(time)}</span>
+                                <span class="att-meta">
+                                    <span>${escapeHtml(attText)}${lesson.duration ? ` (${escapeHtml(lesson.duration)}m)` : ''}${escapeHtml(feeMeta)}</span>
+                                    ${paygBadge}
+                                </span>
+                            </div>
+                            <div class="history-actions">
+                                <button type="button" class="icon-action-btn" title="${escapeHtml(editTitle)}" aria-label="Edit lesson on ${escapeHtml(date)}" onclick="openEditLessonModal(${Number(lesson.id)})">✏️ Edit</button>
+                                <button type="button" class="icon-action-btn delete-btn" ${deleteDisabledAttr} aria-label="Delete lesson on ${escapeHtml(date)}" onclick="deleteLesson(${Number(lesson.id)})">🗑️</button>
+                            </div>
+                        </div>
+                        ${bodyHtml}
+                        ${fileLinkHtml}
+                    </div>
+                `;
+            }).join('');
+
+            syncHistoryDrawerForViewport();
+        }
+
+        async function refreshSelectedPupilState() {
+            const pupilId = document.getElementById('pupilSelect').value;
+            const selectedPupil = pupils.find(p => p.pupil_id == pupilId);
+            if (!selectedPupil) return;
+
+            const lessonsPromise = window.supabaseClient
+                .from('lessons')
+                .select('*')
+                .eq('pupil_id', pupilId)
+                .order('created_at', { ascending: false });
+
+            const balancePromise = selectedPupil.customer
+                ? window.supabaseClient
+                    .from('customer_balances')
+                    .select('*')
+                    .eq('customer_id', selectedPupil.customer)
+                    .maybeSingle()
+                : Promise.resolve({ data: null, error: null });
+
+            const [lessonsRes, balanceRes] = await Promise.all([lessonsPromise, balancePromise]);
+            if (lessonsRes.error) throw lessonsRes.error;
+
+            currentPupilLessons = lessonsRes.data || [];
+            currentBalanceData = balanceRes?.data || null;
+
+            renderHistoryList();
+            renderTopStatusPills(selectedPupil, currentBalanceData);
+            generateNextLessonNote(selectedPupil);
+        }
+
+        /* =====================================================================
+           Edit & Delete Mistakenly Logged Lessons (Stage 2.4)
+           ===================================================================== */
+
+        function openEditLessonModal(lessonId) {
+            const lesson = currentPupilLessons.find(l => Number(l.id) === Number(lessonId));
+            if (!lesson) return;
+
+            editingLesson = lesson;
+            const locked = isLessonPaygLocked(lesson);
+
+            const dateObj = new Date(lesson.created_at);
+            const dateLabel = isNaN(dateObj)
+                ? ''
+                : dateObj.toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+            document.getElementById('editModalSubtitle').textContent = dateLabel
+                ? `Originally logged for ${dateLabel}`
+                : '';
+
+            document.getElementById('editPaygLockBanner').style.display = locked ? 'block' : 'none';
+
+            const dateInput = document.getElementById('editDateTime');
+            const attSelect = document.getElementById('editAttendance');
+            const locSelect = document.getElementById('editLocation');
+            const durInput = document.getElementById('editDuration');
+            const paygCheckbox = document.getElementById('editPaygCheckbox');
+            const paygLabel = document.getElementById('editPaygLabel');
+
+            dateInput.value = formatLocalDateTimeInput(lesson.created_at);
+            attSelect.value = lesson.attendance ?? '';
+            locSelect.value = lesson.location_id ?? (locations[0]?.id ?? '');
+            durInput.value = lesson.duration ?? 30;
+            document.getElementById('editComments').value = lesson.comments || '';
+            document.getElementById('editFeedback').value = lesson.feedback || '';
+            document.getElementById('editCancellationDate').value = lesson.cancellation_date ? String(lesson.cancellation_date).slice(0, 10) : '';
+            document.getElementById('editCancellationDetails').value = lesson.cancellation_details || '';
+            paygCheckbox.checked = Boolean(lesson.payg);
+
+            // Lock fee-bearing fields when PAYG charge has already been requested
+            dateInput.disabled = locked;
+            attSelect.disabled = locked;
+            locSelect.disabled = locked;
+            durInput.disabled = locked;
+            paygCheckbox.disabled = locked;
+            paygLabel.classList.toggle('is-disabled', locked);
+
+            handleEditAttendanceChange();
+
+            document.getElementById('editLessonBackdrop').style.display = 'flex';
+            (locked ? document.getElementById('editComments') : dateInput).focus();
+        }
+
+        function handleEditAttendanceChange() {
+            const attId = document.getElementById('editAttendance').value;
+            const rule = attendanceRules.find(a => a.id == attId);
+            const isPresent = !rule || (rule.description || '').toLowerCase().includes('present');
+
+            document.getElementById('editPresentFields').style.display = isPresent ? 'block' : 'none';
+            document.getElementById('editCancelledFields').style.display = isPresent ? 'none' : 'block';
+
+            const paygWrap = document.getElementById('editPaygWrap');
+            const paygCheckbox = document.getElementById('editPaygCheckbox');
+            if (rule && rule.bill === true) {
+                paygWrap.style.display = 'block';
+            } else {
+                paygWrap.style.display = 'none';
+                if (!isLessonPaygLocked(editingLesson)) {
+                    paygCheckbox.checked = false;
+                }
+            }
+        }
+
+        function closeEditLessonModal() {
+            editingLesson = null;
+            document.getElementById('editLessonBackdrop').style.display = 'none';
+        }
+
+        function handleEditBackdropClick(event) {
+            if (event.target.id === 'editLessonBackdrop') {
+                closeEditLessonModal();
+            }
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && editingLesson) {
+                closeEditLessonModal();
+            }
+        });
+
+        async function saveEditedLesson() {
+            if (!editingLesson) return;
+
+            const saveBtn = document.getElementById('editSaveBtn');
+            const locked = isLessonPaygLocked(editingLesson);
+            const attId = locked ? editingLesson.attendance : Number(document.getElementById('editAttendance').value);
+            const rule = attendanceRules.find(a => a.id == attId);
+            const isPresent = !rule || (rule.description || '').toLowerCase().includes('present');
+
+            const payload = {};
+
+            if (!locked) {
+                const dtVal = document.getElementById('editDateTime').value;
+                if (!dtVal) {
+                    notify('Please enter a valid lesson date and time.', 'error');
+                    return;
+                }
+                payload.created_at = new Date(dtVal).toISOString();
+                payload.attendance = attId;
+                payload.location_id = Number(document.getElementById('editLocation').value) || null;
+                payload.duration = parseInt(document.getElementById('editDuration').value, 10) || 30;
+                payload.payg = (rule && rule.bill === true) ? document.getElementById('editPaygCheckbox').checked : false;
+            }
+
+            if (isPresent) {
+                payload.comments = document.getElementById('editComments').value;
+                payload.feedback = document.getElementById('editFeedback').value;
+                if (!locked) {
+                    payload.cancellation_date = null;
+                    payload.cancellation_details = null;
+                }
+            } else {
+                payload.cancellation_date = document.getElementById('editCancellationDate').value || null;
+                payload.cancellation_details = document.getElementById('editCancellationDetails').value;
+                if (!locked) {
+                    payload.comments = null;
+                    payload.feedback = null;
+                }
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Saving...';
+
+            try {
+                const { data: updated, error } = await window.supabaseClient
+                    .from('lessons')
+                    .update(payload)
+                    .eq('id', editingLesson.id)
+                    .select()
+                    .single();
+
+                if (error) throw error;
+
+                // Keep local academicYearLessons in sync for plan count pill
+                const { academicStart } = getAcademicYearBounds(new Date());
+                const inAcademicYear = new Date(updated.created_at) >= academicStart;
+                const existingIdx = academicYearLessons.findIndex(l => Number(l.id) === Number(updated.id));
+                if (inAcademicYear) {
+                    const summaryRow = {
+                        id: updated.id,
+                        pupil_id: updated.pupil_id,
+                        created_at: updated.created_at,
+                        attendance: updated.attendance
+                    };
+                    if (existingIdx > -1) {
+                        academicYearLessons[existingIdx] = summaryRow;
+                    } else {
+                        academicYearLessons.push(summaryRow);
+                    }
+                } else if (existingIdx > -1) {
+                    academicYearLessons.splice(existingIdx, 1);
+                }
+
+                closeEditLessonModal();
+                await refreshSelectedPupilState();
+
+                const feeStr = (updated.lesson_fee !== null && updated.lesson_fee !== undefined)
+                    ? ` (Fee: £${parseFloat(updated.lesson_fee).toFixed(2)})`
+                    : '';
+                notify(`Lesson updated${feeStr}.`, 'success');
+            } catch (err) {
+                console.error('Error updating lesson:', err);
+                notify('Could not update lesson: ' + err.message, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.textContent = 'Save Changes';
+            }
+        }
+
+        async function deleteLesson(lessonId) {
+            const lesson = currentPupilLessons.find(l => Number(l.id) === Number(lessonId));
+            if (!lesson) return;
+
+            if (isLessonPaygLocked(lesson)) {
+                notify('This lesson cannot be deleted because its PAYG charge has already been requested via GoCardless.', 'warn');
+                return;
+            }
+
+            const dateObj = new Date(lesson.created_at);
+            const dateStr = isNaN(dateObj)
+                ? 'this lesson'
+                : dateObj.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+            const attText = attendanceRules.find(a => a.id == lesson.attendance)?.description || 'Lesson';
+
+            const confirmed = await window.StudioUI.confirmDialog({
+                title: 'Delete Lesson?',
+                message: `Permanently delete the ${attText} lesson on ${dateStr}? This will also update the customer's balance and payment plan count.`,
+                confirmText: 'Delete Lesson',
+                cancelText: 'Keep It',
+                danger: true
+            });
+            if (!confirmed) return;
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('lessons')
+                    .delete()
+                    .eq('id', lesson.id);
+
+                if (error) throw error;
+
+                academicYearLessons = academicYearLessons.filter(l => Number(l.id) !== Number(lesson.id));
+                await refreshSelectedPupilState();
+                notify('Lesson deleted.', 'success');
+            } catch (err) {
+                console.error('Error deleting lesson:', err);
+                notify('Could not delete lesson: ' + err.message, 'error');
+            }
+        }
+
+        /* =====================================================================
+           AI Next-Lesson & Unavailability Schedule Note
+           ===================================================================== */
 
         async function getGeminiApiKey() {
             if (cachedGeminiApiKey) return cachedGeminiApiKey;
@@ -604,14 +1592,13 @@
             const pupil = pupilOverride || pupils.find(p => p.pupil_id == pupilId);
             const card = document.getElementById('nextLessonNoteCard');
             const preview = document.getElementById('nextLessonNotePreview');
-            document.getElementById('copyNoteStatus').textContent = '';
 
             if (!pupil) {
                 card.style.display = 'none';
                 return;
             }
 
-            card.style.display = 'block';
+            card.style.display = 'flex';
             preview.textContent = 'Generating note...';
 
             const now = new Date();
@@ -702,163 +1689,107 @@
                 ? `${feedbackEl.value.trim()}\n\n${latestGeneratedNote}`
                 : latestGeneratedNote;
             feedbackEl.focus();
-            document.getElementById('copyNoteStatus').textContent = '✓ Copied to Feedback';
+            notify('Inserted schedule note into Feedback', 'success');
         }
 
         async function handlePupilChange() {
             const pupilId = document.getElementById('pupilSelect').value;
-            const historyCard = document.getElementById('historyCard');
-            const formCard = document.getElementById('formCard');
-            const billingContainer = document.getElementById('billingTileContainer');
-            const availabilityContainer = document.getElementById('availabilityTileContainer');
+            const workspace = document.getElementById('teachWorkspace');
+            const emptyState = document.getElementById('emptyTeachState');
             const durationInput = document.getElementById('duration');
-            
+
             if (!pupilId) {
-                historyCard.style.display = 'none';
-                formCard.style.display = 'none';
-                availabilityContainer.innerHTML = '';
+                workspace.style.display = 'none';
+                emptyState.style.display = 'block';
+                renderTopStatusPills(null, null);
                 currentPupilLessons = [];
+                currentBalanceData = null;
                 return;
             }
 
             const selectedPupil = pupils.find(p => p.pupil_id == pupilId);
-            
-            if (selectedPupil && selectedPupil.default_location_id) { 
-                document.getElementById('locationSelect').value = selectedPupil.default_location_id; 
+
+            if (selectedPupil && selectedPupil.default_location_id) {
+                document.getElementById('locationSelect').value = selectedPupil.default_location_id;
             }
-            
-            if (selectedPupil && selectedPupil.default_duration) {
-                durationInput.value = selectedPupil.default_duration;
-            } else {
-                durationInput.value = 30;
-            }
+
+            durationInput.value = (selectedPupil && selectedPupil.default_duration)
+                ? selectedPupil.default_duration
+                : 30;
+
+            emptyState.style.display = 'none';
+            workspace.style.display = 'grid';
+
+            const historyCard = document.getElementById('historyCard');
+            delete historyCard.dataset.userToggled;
 
             try {
-                const { data: allPupilLessons, error } = await window.supabaseClient
-                    .from('lessons')
-                    .select('*')
-                    .eq('pupil_id', pupilId)
-                    .order('created_at', { ascending: false });
-                if (error) throw error;
-
-                currentPupilLessons = allPupilLessons || [];
-                const history = currentPupilLessons.slice(0, 5);
-                const historyBox = document.getElementById('historyBox'); historyBox.innerHTML = '';
-                
-                if (history.length > 0) {
-                    history.forEach(lesson => {
-                        const dateObj = new Date(lesson.created_at);
-                        const date = dateObj.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-                        const time = dateObj.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
-                        
-                        const attText = attendanceRules.find(a => a.id == lesson.attendance)?.description || 'N/A';
-                        const paygTag = lesson.payg ? `<span class="payg-badge">PAYG</span>` : '';
-                        
-                        let notesHtml = '';
-                        if (lesson.cancellation_details || lesson.cancellation_date) {
-                            const cDateLabel = lesson.cancellation_date ? ` (${lesson.cancellation_date})` : '';
-                            notesHtml = `<em class="comments-text">Cancelled${cDateLabel}: "${lesson.cancellation_details || attText}"</em>`;
-                        } else {
-                            notesHtml = `<em class="comments-text">Notes: "${lesson.comments || 'N/A'}"</em><em class="comments-text">Sent: "${lesson.feedback || 'N/A'}"</em>`;
-                        }
-                        
-                        let fileLinkHtml = lesson.file_upload ? `<br><a href="${lesson.file_upload}" target="_blank" style="color:var(--nature-green);font-size:0.85em;">📎 View Attachment</a>` : '';
-                        
-                        historyBox.innerHTML += `<div class="history-item"><span class="date-badge">${date} at ${time}</span> — ${attText} ${lesson.duration ? '('+lesson.duration+'m)' : ''} ${paygTag}<br>${notesHtml}${fileLinkHtml}</div>`;
-                    });
-                } else { historyBox.innerHTML = '<div class="history-item">No previous lessons found.</div>'; }
-                
-                billingContainer.innerHTML = '<div style="font-size: 0.9em; color: #666; font-style: italic;">Loading account balance...</div>';
-                
-                if (selectedPupil && selectedPupil.customer) {
-                    const { data: balanceData, error: balanceError } = await window.supabaseClient.from('customer_balances').select('*').eq('customer_id', selectedPupil.customer).single();
-                        
-                    if (balanceData) {
-                        const starting = parseFloat(balanceData.starting_balance || 0);
-                        const incurred = parseFloat(balanceData.total_lesson_fees || 0);
-                        const paid = parseFloat(balanceData.total_payments || 0);
-                        const balance = parseFloat(balanceData.current_balance_owed || 0);
-                        const formattedBalance = `£${Math.abs(balance).toFixed(2)}`;
-                        
-                        let balanceClass = ''; let balanceLabel = '';
-                        if (balance > 0) { balanceClass = 'balance-positive'; balanceLabel = 'Amount Owed:'; } 
-                        else if (balance < 0) { balanceClass = 'balance-zero'; balanceLabel = 'In Credit:'; } 
-                        else { balanceClass = 'balance-zero'; balanceLabel = 'Balance:'; }
-                        
-                        const statementUrl = `statement.html?customerId=${balanceData.customer_id}`;
-
-                        billingContainer.innerHTML = `
-                            <h4>Associated Account</h4>
-                            <div class="customer-card">
-                                <div class="customer-info">
-                                    <div class="customer-name">${balanceData.customer_name}</div>
-                                    <div class="details-text">Start: £${starting.toFixed(2)} | Incurred: £${incurred.toFixed(2)} | Paid: £${paid.toFixed(2)}</div>
-                                    <div class="customer-balance ${balanceClass}">${balanceLabel} <strong>${formattedBalance}</strong></div>
-                                </div>
-                                <button onclick="window.open('${statementUrl}', '_blank')" class="statement-btn">Statement</button>
-                            </div>
-                        `;
-                    } else if (balanceError && balanceError.code !== 'PGRST116') {
-                        billingContainer.innerHTML = '<div style="font-size: 0.9em; color: #d9534f; font-style: italic;">Failed to load billing info.</div>';
-                    } else {
-                        billingContainer.innerHTML = '<div style="font-size: 0.9em; color: #666; font-style: italic;">No active billing records for this account.</div>';
-                    }
-                } else {
-                    billingContainer.innerHTML = '<div style="font-size: 0.9em; color: #666; font-style: italic;">No customer assigned to this pupil.</div>';
-                }
-
-                renderPupilAvailabilityTile(selectedPupil);
-
-                historyCard.style.display = 'block';
-                formCard.style.display = 'block'; 
-                
+                await refreshSelectedPupilState();
                 setDefaultLessonDateTime(selectedPupil);
-                
-                document.getElementById('comments').value = ''; 
+                setAttendanceMode('present');
+
+                document.getElementById('comments').value = '';
                 document.getElementById('feedback').value = '';
                 document.getElementById('cancellationDetails').value = '';
-
-                generateNextLessonNote(selectedPupil);
-                
-            } catch (error) { console.error("Error loading data:", error); }
+                document.getElementById('fileInput').value = '';
+                document.getElementById('isPaygCheckbox').checked = false;
+                updateFilePickerLabel();
+            } catch (error) {
+                console.error('Error loading pupil data:', error);
+                notify('Could not load student history.', 'error');
+            }
         }
 
         async function saveLesson() {
-            const saveBtn = document.getElementById('saveBtn'); 
+            const saveBtn = document.getElementById('saveBtn');
             const isPayg = document.getElementById('isPaygCheckbox').checked;
             const attId = document.getElementById('attendanceSelect').value;
             const selectedRule = attendanceRules.find(a => a.id == attId);
-            const isPresent = selectedRule.description.toLowerCase().includes('present');
-            
-            saveBtn.disabled = true;
-            saveBtn.textContent = 'Preparing...'; 
-            
+            const isPresent = (selectedRule?.description || '').toLowerCase().includes('present');
+
             const pupilId = document.getElementById('pupilSelect').value;
+            if (!pupilId) {
+                notify('Please choose a student first.', 'error');
+                return;
+            }
+
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'Preparing...';
+
             const selectedPupil = pupils.find(p => p.pupil_id == pupilId);
-            const fileInput = document.getElementById('fileInput'); const file = fileInput.files[0]; let fileUrl = null;
+            const fileInput = document.getElementById('fileInput');
+            const file = fileInput.files[0];
+            let fileUrl = null;
 
             try {
                 if (file && isPresent) {
                     saveBtn.textContent = 'Uploading to Drive...';
                     const base64Data = await new Promise((resolve, reject) => {
-                        const reader = new FileReader(); reader.onload = () => resolve(reader.result.split(',')[1]); reader.onerror = error => reject(error); reader.readAsDataURL(file);
+                        const reader = new FileReader();
+                        reader.onload = () => resolve(reader.result.split(',')[1]);
+                        reader.onerror = error => reject(error);
+                        reader.readAsDataURL(file);
                     });
                     const response = await fetch(GOOGLE_SCRIPT_URL, {
                         method: 'POST',
-                        body: JSON.stringify({ filename: `${Date.now()}_${file.name}`, mimeType: file.type, base64: base64Data })
+                        body: JSON.stringify({
+                            filename: `${Date.now()}_${file.name}`,
+                            mimeType: file.type,
+                            base64: base64Data
+                        })
                     });
                     const result = await response.json();
                     if (result.error) throw new Error(result.error);
-                    fileUrl = result.url; 
+                    fileUrl = result.url;
                 }
 
-                saveBtn.textContent = 'Saving Database...';
-                
+                saveBtn.textContent = 'Saving Lesson...';
+
                 const localDateTimeVal = document.getElementById('lessonDateTime').value;
                 const utcLessonTime = new Date(localDateTimeVal).toISOString();
 
-                let newLesson = { 
-                    pupil_id: pupilId, 
+                const newLesson = {
+                    pupil_id: pupilId,
                     attendance: attId,
                     location_id: document.getElementById('locationSelect').value,
                     duration: document.getElementById('duration').value,
@@ -875,34 +1806,44 @@
                     newLesson.cancellation_details = document.getElementById('cancellationDetails').value;
                 }
 
-                const { data: insertedData, error: dbError } = await window.supabaseClient.from('lessons').insert([newLesson]).select();
+                const { data: insertedData, error: dbError } = await window.supabaseClient
+                    .from('lessons')
+                    .insert([newLesson])
+                    .select();
                 if (dbError) throw dbError;
-                
+
                 const savedLesson = insertedData[0];
-                const paygMessage = isPayg ? " (Flagged for PAYG billing)" : "";
+                const paygMessage = isPayg ? ' (Flagged for PAYG billing)' : '';
 
                 if (selectedRule && selectedRule.bill === true) {
                     academicYearLessons.push({
-                        pupil_id: pupilId,
+                        id: savedLesson.id,
+                        pupil_id: Number(pupilId),
                         created_at: utcLessonTime,
-                        attendance_rules: { bill: true }
+                        attendance: Number(attId)
                     });
                 }
-                
-                let baseContent = isPresent ? newLesson.feedback.trim() : (newLesson.cancellation_details ? newLesson.cancellation_details.trim() : "");
-                
+
+                let baseContent = isPresent
+                    ? (newLesson.feedback || '').trim()
+                    : (newLesson.cancellation_details ? newLesson.cancellation_details.trim() : '');
+
                 if (!baseContent && fileUrl) {
                     baseContent = "Please find the attached file for today's lesson.";
                 }
-                const hasBaseContent = (baseContent !== "");
+                const hasBaseContent = baseContent !== '';
 
                 let customerEmail = null;
                 let customerName = null;
                 if (isPayg && selectedPupil.customer) {
-                    const { data: custData } = await window.supabaseClient.from('customers').select('email, given_name').eq('id', selectedPupil.customer).single();
+                    const { data: custData } = await window.supabaseClient
+                        .from('customers')
+                        .select('email, given_name')
+                        .eq('id', selectedPupil.customer)
+                        .single();
                     if (custData && custData.email) {
                         customerEmail = custData.email;
-                        customerName = custData.given_name || "Parent/Guardian";
+                        customerName = custData.given_name || 'Parent/Guardian';
                     }
                 }
 
@@ -916,26 +1857,26 @@
                             to_email: pupilEmail,
                             to_name: selectedPupil.pupil_name,
                             feedback: baseContent,
-                            file_link: fileUrl || "No file attached."
+                            file_link: fileUrl || 'No file attached.'
                         });
                     }
                 }
 
                 if (isPayg) {
                     const formattedFee = savedLesson.lesson_fee ? `£${parseFloat(savedLesson.lesson_fee).toFixed(2)}` : 'the standard rate';
-                    const contextVerb = isPresent ? "receive" : "be billed for";
+                    const contextVerb = isPresent ? 'receive' : 'be billed for';
                     const paygExplanation = `Account Note: As I now expect that ${selectedPupil.pupil_name} will ${contextVerb} more lessons than your payment plan covers, a one-off payment for this lesson of ${formattedFee} will be automatically requested via your GoCardless Direct Debit shortly. You will receive a standard confirmation email from GoCardless once the payment is initiated.`;
 
                     if (customerEmail) {
-                        let finalCustomerContent = hasBaseContent ? baseContent + "\n\n" + paygExplanation : paygExplanation;
+                        const finalCustomerContent = hasBaseContent ? `${baseContent}\n\n${paygExplanation}` : paygExplanation;
                         emailsToSend.push({
                             to_email: customerEmail,
                             to_name: customerName,
                             feedback: finalCustomerContent,
-                            file_link: fileUrl || "No file attached."
+                            file_link: fileUrl || 'No file attached.'
                         });
                     } else if (pupilEmail && !sameEmail) {
-                        let finalContent = hasBaseContent ? baseContent + "\n\n" + paygExplanation : paygExplanation;
+                        const finalContent = hasBaseContent ? `${baseContent}\n\n${paygExplanation}` : paygExplanation;
                         const existingIdx = emailsToSend.findIndex(e => e.to_email === pupilEmail);
                         if (existingIdx > -1) {
                             emailsToSend[existingIdx].feedback = finalContent;
@@ -944,7 +1885,7 @@
                                 to_email: pupilEmail,
                                 to_name: selectedPupil.pupil_name,
                                 feedback: finalContent,
-                                file_link: fileUrl || "No file attached."
+                                file_link: fileUrl || 'No file attached.'
                             });
                         }
                     }
@@ -961,34 +1902,34 @@
                                 from_name: teacherIdentity.studioName
                             });
                         }
-                        window.StudioUI.showToast('🐾 Log saved' + paygMessage + ' and emails sent! 🎵', 'success');
+                        notify(`Lesson saved${paygMessage} and email sent!`, 'success');
                     } catch (emailErr) {
-                        console.error('Email delivery failed after DB save:', emailErr);
-                        const reason = emailErr?.text || emailErr?.message || 'Email service error';
-                        window.StudioUI.showToast('Log saved locally' + paygMessage + ', but sending email failed: ' + reason, 'warn');
+                        console.error('EmailJS error after saving lesson:', emailErr);
+                        notify(`Lesson saved${paygMessage}, but sending the email failed: ${emailErr?.text || emailErr?.message || 'Unknown error'}.`, 'warn');
                     }
                 } else {
-                    window.StudioUI.showToast('🐾 Log saved locally' + paygMessage + '. 🎵', 'success');
+                    notify(`Lesson saved${paygMessage}.`, 'success');
                 }
-                
-                fileInput.value = ''; 
-                document.getElementById('isPaygCheckbox').checked = false; 
-                document.getElementById('pupilSelect').value = "";
-                document.getElementById('historyCard').style.display = 'none';
-                document.getElementById('formCard').style.display = 'none';
-                document.getElementById('availabilityTileContainer').innerHTML = '';
+
+                fileInput.value = '';
+                updateFilePickerLabel();
+                document.getElementById('isPaygCheckbox').checked = false;
+                document.getElementById('pupilSelect').value = '';
+                document.getElementById('teachWorkspace').style.display = 'none';
+                document.getElementById('emptyTeachState').style.display = 'block';
+                renderTopStatusPills(null, null);
                 currentPupilLessons = [];
+                currentBalanceData = null;
                 setupQuickPickButton();
-                
-            } catch (error) { 
+            } catch (error) {
                 console.error(error);
-                window.StudioUI.showToast('Error saving lesson: ' + error.message, 'error');
-            } finally { 
-                saveBtn.textContent = 'Save Lesson'; 
-                saveBtn.disabled = false; 
+                notify('Error saving lesson: ' + error.message, 'error');
+            } finally {
+                saveBtn.textContent = 'Save Lesson';
+                saveBtn.disabled = false;
             }
         }
-        
+
         initApp();
     </script>
 </body>

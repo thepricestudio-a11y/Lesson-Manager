@@ -72,24 +72,27 @@ Provides flash-minimised per-teacher studio theming across all pages:
 ### 2.2 `menu.html` — Legacy Menu Redirect Stub
 - **Purpose:** Bookmark-safe HTML `<meta http-equiv="refresh">` + `window.location.replace('logger.html')` redirect stub preserving saved tablet home-screen shortcuts after the move to the persistent top navigation bar.
 
-### 2.3 `logger.html` — Lesson Logger
-The core daily operational workspace for teachers.
-- **Current / Next Slot Quick-Pick:** Scans all pupils with `lesson_day` and `lesson_time` set across a window from 15 minutes ago to 14 days ahead (excluding `unavailable_periods`). Displays a one-click button for the active lesson (with a 5-minute early grace period) or the next upcoming slot.
-- **Pupil Context Cards (on pupil selection):**
-  - **Recent Lessons:** Displays the 5 most recent rows from `public.lessons` (attendance, duration, PAYG badge, private notes/sent feedback or cancellation details, and Google Drive attachment link).
-  - **Associated Account Tile:** Queries `public.customer_balances` for the pupil's customer to show `Start | Incurred | Paid`, current balance owed/credit, and a shortcut to `statement.html?customerId=<uuid>`.
-  - **Plan & Availability Tile:** Shows normal weekly slot, billable lessons taken since **1 August** vs. `plan_lessons`, remaining available weekly slots up to the next **1 August** (excluding both `unavailable_periods` and recorded cancellation dates), and buffer status (`Short`, `Exact Fit`, `+1 Buffer`, or `+N Buffer`).
-- **Next Lesson & Unavailability Note Generator:**
-  - Computes future-dated cancellations on the pupil's record, `unavailable_periods` overlapping the pupil's weekly slot in the next 30 days, and the next unblocked lesson date/time.
-  - Calls Google Gemini (`generativelanguage.googleapis.com`, currently configured with `GEMINI_MODEL = 'gemini-4-hydrogen'`) using `gemini_api_key` from `teacher_settings` to draft a 1–2 sentence UK-formatted closing note.
-  - Falls back seamlessly to deterministic `buildFallbackNote()` text if the API key is absent or the request fails. Teachers can append the generated text into `#feedback` via **Copy to Feedback**.
-- **Attendance & PAYG Controls:**
-  - Selecting an attendance rule whose description includes `"present"` displays Location, Duration, Private Notes, Feedback, and File Upload fields; any other rule switches to Cancellation Date and Cancellation Details.
-  - The **Flag as PAYG (Trigger Nightly Charge)** checkbox is shown only when the selected `attendance_rules.bill === true` and resets to `false` for non-billable attendance types.
+### 2.3 `logger.html` — Side-by-Side "Teach" Workspace
+The core daily operational workspace for teachers (`data-active-tab="teach" data-full-bleed="true"`).
+- **Slim Pupil & Status Bar:**
+  - **Student Picker & Quick-Pick:** Pupil dropdown (showing normal weekly day/time) paired with the one-click **⚡ Current / Next Slot Quick-Pick** button (scans 15 minutes ago to 14 days ahead, excluding `unavailable_periods`, with a 5-minute early grace period). Supports optional `?pupilId=` deep-linking.
+  - **Compact Status Pills:** Colour-coded **Account Balance pill** (`💰 Settled (£0.00)`, `💰 Credit`, or `💰 Owed` → opens `statement.html?customerId=<uuid>`) and **Plan & Buffer pill** (`📊 Plan: taken/total · +N Buffer`, `Exact Fit`, `Short`, or `Ad-hoc` → links to `plan-tracker.html` / `edit-details.html`).
+- **Two-Column Responsive Layout (`.split-teach`):**
+  - **Desktop & Landscape Tablet (`>= 1024px`):** Side-by-side workspace with **Previous Lessons** pinned sticky on the left and **Today's Lesson** on the right (fitting above the fold at `1280×800`).
+  - **Portrait Tablet & Mobile (`< 1024px`):** Single-column stack where **Previous Lessons** collapses into a 1-tap expandable drawer (`Show History (N) ▾`) so Today's Lesson form stays immediately accessible.
+- **Left Column — Pinned Previous Lessons & Edit / Delete:**
+  - Displays up to 6 most recent lessons from `public.lessons` with distinct visual blocks for **🔒 Private Notes**, **✉️ Sent Feedback**, **Cancelled** notices, **📎 Attachments**, computed `£lesson_fee`, and `PAYG` / `🔒 PAYG Charged` badges.
+  - **Edit Modal & Delete Confirmation:** Teachers can fix or remove a mistakenly logged lesson directly from the history list (`lessons` `UPDATE`/`DELETE` via RLS). Updating automatically re-runs Postgres `calculate_lesson_fee()`, refreshes the balance/plan pills, and does not re-send emails.
+  - **PAYG Lock Guardrail:** When `payg_status = 'Requested'` (or `payg_id` is present), deletion is disabled and the Edit modal locks all fee-bearing fields (`created_at`, `attendance`, `location_id`, `duration`, `payg`) while still permitting Private Notes / Feedback updates so the database ledger cannot drift from GoCardless.
+- **Right Column — Today's Lesson Form:**
+  - **Segmented Attendance Toggle:** `✓ Present` | `✕ Cancelled / Missed` backed by `attendance_rules` (with a Cancellation/Absence Type selector showing `Billable` vs `No charge` when cancelled/missed).
+  - **Compact Metadata Row:** `Date & Time`, `Location`, and `Duration (mins)` on one row.
+  - **Inline AI Schedule Note:** Computes future-dated cancellations, overlapping `unavailable_periods` in the next 30 days, and the next unblocked lesson date/time; drafts a 1–2 sentence UK-formatted note via Gemini (`GEMINI_MODEL = 'gemini-4-hydrogen'` with deterministic `buildFallbackNote()` fallback) with 1-tap **`+ Insert into Feedback`** and **`↻`** regenerate buttons.
+  - **Attachment & Smart PAYG Controls:** Styled file-picker pill plus a **Flag as PAYG** pill (shown only when `attendance_rules.bill === true`) displaying a non-intrusive nudge badge (`Plan Full (X/Y)` or `No Annual Plan`) without auto-checking.
 - **Save Pipeline (`saveLesson()`):**
   1. If present and a file is selected, base64-encodes the file and `POST`s it to the Lesson File Upload Google Apps Script web app to obtain a Drive `file_upload` URL.
   2. Inserts the row into `public.lessons` (where Postgres trigger `calculate_lesson_fee()` computes and returns `lesson_fee`).
-  3. Dispatches emails through EmailJS (`@emailjs/browser@4`) with `from_name = studio_name` and `reply_to = reply_to_email`:
+  3. Dispatches emails through EmailJS (`@emailjs/browser@4`) with `from_name = studio_name` and `reply_to = reply_to_email` inside a dedicated `try/catch` so a saved lesson whose email fails surfaces a persistent warning toast (`'warn'`).
      - Sends lesson feedback/attachment link to `pupil.email` when present and content/file exists.
      - When `payg = true`, appends an `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
 
