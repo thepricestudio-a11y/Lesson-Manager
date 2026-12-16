@@ -26,7 +26,7 @@ This repository maintains living technical and operational documentation in Mark
 ```mermaid
 flowchart TB
     subgraph Client["Browser (GitHub Pages Static Web App)"]
-        Pages["HTML Pages (index, menu [redirect], logger, billing, statement,<br/>onboarding, edit-details, availability, plan-tracker,<br/>customize, admin-teachers)"]
+        Pages["HTML Pages (index, menu [redirect], logger, families,<br/>billing, statement, onboarding/edit-details [redirects],<br/>availability, plan-tracker, customize, admin-teachers)"]
         SharedJS["Shared CSS & JS (css/studio.css, supabase-config.js,<br/>bouncer.js, nav.js, theme.js)"]
     end
 
@@ -105,8 +105,9 @@ Lesson-Manager/
 ├── logger.html                    # Side-by-side Teach workspace, pinned history with edit/delete, quick-pick, Drive upload, Gemini note & EmailJS
 ├── billing.html                   # Customer balances dashboard & missing-GoCardless alerts
 ├── statement.html                 # Printable chronological customer statement of account
-├── onboarding.html                # New parent/customer & multi-student (sibling) setup form
-├── edit-details.html              # Customer & associated pupil record editor (including GoCardless ID override)
+├── families.html                  # Unified two-pane Families workspace (search, edit, onboard, siblings & archive students)
+├── onboarding.html                # Bookmark-safe redirect stub to families.html?new=1
+├── edit-details.html              # Bookmark-safe redirect stub to families.html
 ├── availability.html              # "Not Teaching" calendar manager bridged to Google Calendar
 ├── plan-tracker.html              # Academic-year (1 Aug – 1 Aug) payment plan vs. available teaching slot analyser
 ├── customize.html                 # Per-teacher studio branding, colours, fonts, banner emojis & reply-to email editor

@@ -2,9 +2,8 @@
    Studio Hub — Persistent Top Navigation, Area Sub-Tabs, Toasts & Confirm Modal
    ========================================================================== */
 (function () {
-    // Primary 5 areas. Until Stage 3 adds families.html and Stage 6 adds schedule.html,
-    // Families routes to edit-details.html and Schedule routes to plan-tracker.html,
-    // with automatic sub-tabs linking the paired screens so no page is ever stranded.
+    // Primary 5 areas. Schedule routes to plan-tracker.html with sub-tabs until Stage 6
+    // adds schedule.html. Families routes directly to unified families.html (Stage 3).
     const NAV_ITEMS = [
         {
             id: 'teach',
@@ -17,7 +16,7 @@
             id: 'families',
             label: 'Families',
             emoji: '👨‍👩‍👧',
-            href: 'edit-details.html',
+            href: 'families.html',
             match: ['families.html', 'edit-details.html', 'onboarding.html']
         },
         {
@@ -98,15 +97,6 @@
     async function injectAreaSubNav(headerEl, activeId) {
         if (document.getElementById('studioAreaSubNav')) return;
         const currentFile = getCurrentFilename();
-
-        if (activeId === 'families' && (currentFile === 'edit-details.html' || currentFile === 'onboarding.html')) {
-            const sub = buildSubTabBar([
-                { emoji: '✏️', label: 'Edit Customer & Pupils', href: 'edit-details.html' },
-                { emoji: '👋', label: 'New Customer / Add Sibling', href: 'onboarding.html' }
-            ], currentFile);
-            headerEl.insertAdjacentElement('afterend', sub);
-            return;
-        }
 
         if (activeId === 'schedule' && (currentFile === 'plan-tracker.html' || currentFile === 'availability.html')) {
             const sub = buildSubTabBar([

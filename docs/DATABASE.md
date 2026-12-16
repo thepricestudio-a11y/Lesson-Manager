@@ -120,6 +120,7 @@ Individual music students linked to a customer account and normal weekly teachin
 | `plan_lessons` | `smallint` | Yes | `NULL` | Target billable lessons per academic year (`1 Aug – 1 Aug`). `NULL` = non-plan/ad-hoc pupil. |
 | `lesson_day` | `smallint` | Yes | `NULL` | JavaScript weekday index (`0` = Sunday, `1` = Monday, …, `6` = Saturday). |
 | `lesson_time` | `time` | Yes | `NULL` | Normal weekly start time (`HH:MM:SS`). |
+| `is_active` | `boolean` | No | `true` | `false` = archived former student (hidden from Teach and Plan Tracker while keeping billing/statement history). Indexed via `idx_pupils_teacher_active (teacher_id, is_active)`. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
 ### 3.6 `public.lessons`

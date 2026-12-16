@@ -42,16 +42,16 @@ The two plans changed the same pages (`index.html`, `logger.html`, `statement.ht
 flowchart LR
     S0["✅ Stage 0<br/>Multi-Tenancy, Branding<br/>& Admin Onboarding<br/>(old Phases 1–3)"] --> S1["✅ Stage 1<br/>Design System, Top Nav<br/>& Login"]
     S1 --> S2["✅ Stage 2<br/>Side-by-Side Teach View"]
-    S2 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S3["⬜ Stage 3<br/>Unified Families"]
-    S3 --> S4["⬜ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
+    S2 --> S3["✅ Stage 3<br/>Unified Families"]
+    S3 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S4["⬜ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
     S4 --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
     S5 --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
     S6 --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stage 1** (design system, top nav, login + password recovery) and **Stage 2** (side-by-side Teach workspace + lesson edit/delete with PAYG lock) are now complete; **Stage 3** is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–3** (design system + nav + login, side-by-side Teach workspace + lesson edit/delete, and unified Families + pupil archiving) are now complete; **Stage 4** (Studio Settings & Teacher Self-Setup) is next.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -60,7 +60,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | Stage 0 ✅ | — | Phases 1, 2, 3 |
 | Stage 1 ✅ | UI-1 | 4.2 *(Forgot Password on login)* |
 | Stage 2 ✅ | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
-| Stage 3 | UI-3 | 4.3 *(archive inactive pupils)* |
+| Stage 3 ✅ | UI-3 | 4.3 *(archive inactive pupils)* |
 | Stage 4 | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
 | Stage 5 | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
 | Stage 6 | UI-4 | Phase 5 |
@@ -198,25 +198,25 @@ flowchart TB
 
 ---
 
-### ⬜ Stage 3 — Unified "Families" Workspace *(Next Up)*
+### ✅ Stage 3 — Unified "Families" Workspace *(Completed)*
 *Old: UI-3 + Phase 4.3 (archive inactive pupils)*
 
-- [ ] **3.1 Two-pane master-detail layout (`families.html`)**, merging `onboarding.html` + `edit-details.html`:
+- [x] **3.1 Two-pane master-detail layout (`families.html`)**, merging `onboarding.html` + `edit-details.html`:
   - **Left pane:** instant search (`Search parent or pupil...`), **`+ New Family`** button, and a list of families showing each pupil and their weekly slot.
   - **Right pane:** edit parent/biller details (including GoCardless ID) and all pupil cards, with an inline **`+ Add Sibling / Student`** button. **`+ New Family`** opens a blank parent + multi-student form in the same pane.
-- [ ] **3.2 Archive inactive pupils** (`is_active` on `pupils`) so former students drop out of daily logging and plan tracking while their billing history is kept *(from old Phase 4.3)*. Add a "Show archived" filter to the family list.
+- [x] **3.2 Archive inactive pupils** (`is_active` on `pupils`) so former students drop out of daily logging and plan tracking while their billing history is kept *(from old Phase 4.3)*. Add a "Show archived" filter to the family list.
 
   > [!NOTE]
   > **🔍 Opus review — improvement:** Moved here from old Phase 4.3 because the Families screen is where pupils are edited. Needs a database migration (`pupils.is_active boolean not null default true`) and the Teach and Schedule pupil lists must filter on it.
 
-- [ ] **3.3 Deep-link support:** `families.html?customerId=…&pupilId=…` opens straight to that family/pupil.
-- [ ] **3.4 Redirect stubs** for `onboarding.html` and `edit-details.html`.
+- [x] **3.3 Deep-link support:** `families.html?customerId=…&pupilId=…` opens straight to that family/pupil.
+- [x] **3.4 Redirect stubs** for `onboarding.html` and `edit-details.html`.
 
 **Deliverable:** One Families screen; old URLs still work.
 
 ---
 
-### ⬜ Stage 4 — ⚙️ Studio Settings & Teacher Self-Setup
+### ⬜ Stage 4 — ⚙️ Studio Settings & Teacher Self-Setup *(Next Up)*
 *Old: UI-5 (Studio area) + Phase 4.1 + Phase 4.2*
 
 Lets a newly created independent teacher set up their business and manage their account without manual SQL edits. Everything sits under sub-tabs in **⚙️ Studio**, so no new top-level tabs are needed.
