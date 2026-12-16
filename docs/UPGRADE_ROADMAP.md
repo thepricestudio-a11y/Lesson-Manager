@@ -44,14 +44,14 @@ flowchart LR
     S1 --> S2["✅ Stage 2<br/>Side-by-Side Teach View"]
     S2 --> S3["✅ Stage 3<br/>Unified Families"]
     S3 --> S4["✅ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
-    S4 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S5["⬜ Stage 5<br/>Billing & Branded<br/>Statements"]
-    S5 --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
+    S4 --> S5["✅ Stage 5<br/>Billing & Branded<br/>Statements"]
+    S5 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S6["⬜ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
     S6 --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
     S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–4** (design system + nav + login, side-by-side Teach workspace + lesson edit/delete, unified Families + pupil archiving, and Studio Setup + Account + Admin teacher management) are now complete; **Stage 5** (Billing & Branded Statements) is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–5** (design system + nav + login, side-by-side Teach workspace, unified Families, Studio Setup + Account + Admin Teachers, and Billing & Branded Statements) are now complete; **Stage 6** (Unified Schedule & Native Availability) is next.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -62,7 +62,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | Stage 2 ✅ | UI-2 | 4.3 *(edit/delete a mistaken lesson)* |
 | Stage 3 ✅ | UI-3 | 4.3 *(archive inactive pupils)* |
 | Stage 4 ✅ | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
-| Stage 5 | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
+| Stage 5 ✅ | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
 | Stage 6 | UI-4 | Phase 5 |
 | Stage 7 | — | Phase 6 |
 | Stage 8 | — | Phase 7 |
@@ -233,18 +233,18 @@ Lets a newly created independent teacher set up their business and manage their 
 
 ---
 
-### ⬜ Stage 5 — Billing & Branded Statements *(Next Up)*
+### ✅ Stage 5 — Billing & Branded Statements *(Completed)*
 *Old: UI-5 (Billing/Statement part) + Phase 4.3 (studio name on statements)*
 
-- [ ] **5.1** Apply `css/studio.css` and the top nav to `billing.html`.
-- [ ] **5.2** Restyle `statement.html` while keeping clean `@media print` output (the only print stylesheet in the app today).
-- [ ] **5.3** Show the teacher's `studio_name` (`data-studio-name`) on printed statements *(old Phase 4.3)*.
+- [x] **5.1** Apply `css/studio.css` and the top nav to `billing.html`.
+- [x] **5.2** Restyle `statement.html` while keeping clean `@media print` output (the only print stylesheet in the app today).
+- [x] **5.3** Show the teacher's `studio_name` (`data-studio-name`) on printed statements *(old Phase 4.3)*.
 
 **Deliverable:** Billing and statements match the new design and carry each teacher's studio name.
 
 ---
 
-### ⬜ Stage 6 — Unified "Schedule" Workspace & Native Availability
+### ⬜ Stage 6 — Unified "Schedule" Workspace & Native Availability *(Next Up)*
 *Old: UI-4 + Phase 5*
 
 - [ ] **6.1 Database-first "Not Teaching" periods** *(old Phase 5.1)*: creating, editing and deleting `public.unavailable_periods` writes **directly to Supabase** by default, so every teacher's calendar, plan tracker and logger slot counter works with zero external setup.
