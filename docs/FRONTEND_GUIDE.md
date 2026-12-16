@@ -97,18 +97,18 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
      - When `payg = true`, appends an `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
 
 ### 2.4 `billing.html` — Billing Dashboard
-- **Purpose:** Studio-wide overview of customer balances and GoCardless linkage health.
+- **Purpose:** Studio-wide overview of customer balances and GoCardless linkage health (`data-active-tab="billing" data-full-bleed="true"`).
 - **Behaviour:**
-  - Queries `customer_balances`, `customers`, and `pupils` in parallel.
-  - Filters to active accounts (accounts that have at least one pupil or a non-zero `current_balance_owed`).
-  - Renders a top warning banner listing any active customers missing a `gocardless_id` (`No GC Profile`) so the teacher can ensure they complete Direct Debit registration.
-  - Lists every active account ordered from highest amount owed to highest credit, linking each to `statement.html?customerId=<uuid>`.
+  - Queries `customer_balances`, `customers`, and active `pupils` (`is_active = true`) in parallel.
+  - Filters to active accounts (at least one active pupil or a non-zero `current_balance_owed`).
+  - Displays a 3-card KPI summary strip (`Total Outstanding`, `Accounts Owing`, `Active Accounts`), a Missing GoCardless Profiles alert (with direct `Edit Family ↗` links to `families.html?customerId=<uuid>`), instant search, and filter tabs (`All`, `Owed`, `Missing GC`).
+  - Lists active accounts ordered from highest amount owed to highest credit, with quick links to **Family** (`families.html?customerId=<uuid>`) and **View Statement** (`statement.html?customerId=<uuid>`).
 
-### 2.5 `statement.html` — Customer Statement of Account
-- **Purpose:** Print-optimised (`@media print`) chronological ledger for a single customer (`?customerId=<uuid>`).
+### 2.5 `statement.html` — Branded Customer Statement of Account
+- **Purpose:** Print-optimised (`@media print`) chronological ledger for a single customer (`?customerId=<uuid>`), branded with the teacher's `studio_name` (`data-studio-name`).
 - **Behaviour:**
   - Combines `customers.starting_balance` (if non-zero, rendered as `Opening Balance`), all `lessons` across the customer's `pupils` (highlighting `Missed` lessons with a badge), and all `payments` linked via `mandates` with status in `['pending_submission', 'submitted', 'confirmed', 'paid_out']` (net of `amount_refunded`, labelling `pending_submission`/`submitted` as `Payment (Pending)`).
-  - Sorts chronologically and computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green).
+  - Sorts chronologically with UK dates (`en-GB`), computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green), updates `document.title` to `Statement — <Customer Name>`, and strips top navigation, emojis, and Festive decorative layers during `@media print`.
 
 ### 2.6 `families.html` — Unified Families Workspace (Master-Detail)
 - **Purpose:** Merges customer onboarding, family/pupil editing, sibling management, and student archiving into a single responsive two-pane workspace (`data-active-tab="families" data-full-bleed="true"`).

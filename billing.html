@@ -3,49 +3,305 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Billing Dashboard</title>
+    <title>Billing — Studio Hub</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="css/studio.css">
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=DM+Sans:wght@400;600;700&family=Fraunces:wght@600;700&family=Inter:wght@400;600;700&family=Lato:wght@400;700&family=Libre+Baskerville:wght@400;700&family=Lora:wght@400;700&family=Merriweather:ital,wght@0,400;0,700;1,400&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@600;700&family=Plus+Jakarta+Sans:wght@400;600;700&family=Space+Grotesk:wght@600;700&family=Work+Sans:wght@400;600;700&display=swap" rel="stylesheet">
-    
+
     <style>
-        :root { --tuxedo-black: #1a1a1a; --tuxedo-white: #ffffff; --nature-green: #4a7c59; --wood: #8b5a2b; --bg: #f0f2f0; --card-bg: #ffffff; --text: #2c362c; --alert-bg: #fff3cd; --alert-border: #ffecb5; --alert-text: #664d03;
-            --font-heading: 'Merriweather', Georgia, serif;
-            --font-body: 'Nunito', system-ui, sans-serif;
+        .billing-shell {
+            padding-top: 16px;
+            padding-bottom: 48px;
         }
-        body { font-family: var(--font-body); padding: 20px; max-width: 650px; margin: 0 auto; background: var(--bg); color: var(--text); }
-        .header-container { text-align: center; margin-bottom: 25px; }
-        .emojis { font-size: 2rem; letter-spacing: 10px; margin-bottom: 5px; }
-        h1 { font-family: var(--font-heading); color: var(--tuxedo-black); margin-top: 0; }
-        .back-btn { background: none; border: none; color: var(--nature-green); font-weight: bold; font-size: 16px; cursor: pointer; padding: 0; margin-bottom: 20px; font-family: 'Nunito', sans-serif; }
-        .back-btn:hover { text-decoration: underline; }
-        .gc-alert-section { background: var(--alert-bg); border: 1px solid var(--alert-border); border-left: 6px solid #ffc107; padding: 20px; border-radius: 12px; margin-bottom: 30px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05); }
-        .gc-alert-title { font-family: 'Merriweather', serif; font-weight: bold; color: var(--alert-text); margin-bottom: 10px; font-size: 16px; }
-        .gc-alert-item { display: flex; justify-content: space-between; align-items: center; background: white; padding: 10px 15px; border-radius: 8px; margin-bottom: 8px; border: 1px solid rgba(0,0,0,0.05); }
-        .customer-card { background: var(--card-bg); padding: 20px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08); margin-bottom: 15px; border-left: 6px solid var(--tuxedo-black); display: flex; justify-content: space-between; align-items: center; }
-        .customer-info { flex-grow: 1; }
-        .customer-name { font-size: 18px; font-weight: bold; margin-bottom: 2px; color: var(--tuxedo-black); }
-        .details-text { font-size: 13px; color: #556055; margin-bottom: 8px; font-style: italic; }
-        .customer-balance { font-size: 16px; font-family: 'Merriweather', serif; }
-        .balance-positive { color: #d9534f; } 
+        .billing-summary-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 12px;
+            margin-bottom: 18px;
+        }
+        @media (max-width: 640px) {
+            .billing-summary-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .summary-stat {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-card);
+            padding: 14px 16px;
+            border-top: 3px solid var(--tuxedo-black);
+        }
+        .summary-stat-label {
+            font-size: 0.76rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .summary-stat-value {
+            font-family: var(--font-heading);
+            font-size: 1.35rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+        }
+        .summary-stat-value.is-owed { color: var(--danger); }
+        .summary-stat-value.is-ok { color: var(--nature-green); }
+
+        .gc-alert-card {
+            background: var(--warn-bg);
+            border: 1.5px solid var(--warn-border);
+            border-left: 5px solid #d97706;
+            border-radius: var(--radius-lg);
+            padding: 16px 18px;
+            margin-bottom: 18px;
+        }
+        .gc-alert-title {
+            font-family: var(--font-heading);
+            font-weight: 700;
+            color: var(--warn);
+            font-size: 0.98rem;
+            margin: 0 0 4px;
+        }
+        .gc-alert-desc {
+            font-size: 0.84rem;
+            color: var(--warn);
+            margin: 0 0 12px;
+            line-height: 1.45;
+        }
+        .gc-alert-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .gc-alert-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            background: #ffffff;
+            padding: 9px 12px;
+            border-radius: 9px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        .billing-toolbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+        .billing-search {
+            flex: 1 1 220px;
+            max-width: 340px;
+        }
+
+        .account-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .customer-card {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-left: 5px solid var(--tuxedo-black);
+            border-radius: 12px;
+            padding: 14px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 14px;
+            flex-wrap: wrap;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .customer-card:hover {
+            background: #ffffff;
+            border-color: var(--border-strong);
+        }
+        .customer-card.is-owed { border-left-color: var(--danger); }
+        .customer-card.is-credit { border-left-color: var(--nature-green); }
+
+        .customer-info {
+            flex: 1 1 260px;
+            min-width: 0;
+        }
+        .customer-name-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-bottom: 3px;
+        }
+        .customer-name {
+            font-size: 1rem;
+            font-weight: 800;
+            color: var(--tuxedo-black);
+        }
+        .details-text {
+            font-size: 0.81rem;
+            color: var(--text-muted);
+            margin-bottom: 5px;
+        }
+        .customer-balance {
+            font-size: 0.96rem;
+            font-family: var(--font-heading);
+        }
+        .balance-positive { color: var(--danger); }
         .balance-zero { color: var(--nature-green); }
-        .statement-btn { background: var(--tuxedo-black); color: var(--tuxedo-white); border: 2px solid var(--tuxedo-black); padding: 10px 15px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: bold; font-family: 'Nunito', sans-serif; transition: all 0.3s ease; white-space: nowrap; margin-left: 15px; }
-        .statement-btn:hover { background: var(--nature-green); border-color: var(--nature-green); }
-        .section-header { font-family: 'Merriweather', serif; font-size: 18px; margin-bottom: 15px; color: var(--tuxedo-black); border-bottom: 2px solid #ddd; padding-bottom: 5px; }
-        #loading { text-align: center; font-style: italic; color: #666; margin-top: 30px; }
+
+        .customer-actions {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        #loading {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 32px 16px;
+            font-style: italic;
+        }
     </style>
-    <link rel="stylesheet" href="css/studio.css">
 </head>
-<body>
-    <div class="header-container"><div class="emojis" data-banner-emojis data-functional-emoji="💰" data-random-count="2">💰 🎹 🌿</div><h1>Customer Balances</h1></div>
-    <div id="loading">Loading accounts...</div>
-    <div id="noGcAlertContainer"></div>
-    <div id="billingList"></div>
+<body data-active-tab="billing" data-full-bleed="true">
+
+    <main class="page-shell-narrow billing-shell">
+        <div id="loading" class="card">Loading customer accounts...</div>
+
+        <div id="billingSummary" class="billing-summary-grid" style="display: none;">
+            <div class="summary-stat">
+                <div class="summary-stat-label">Total Outstanding</div>
+                <div class="summary-stat-value" id="statTotalOwed">£0.00</div>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-stat-label">Accounts Owing</div>
+                <div class="summary-stat-value" id="statAccountsOwing">0</div>
+            </div>
+            <div class="summary-stat">
+                <div class="summary-stat-label">Active Accounts</div>
+                <div class="summary-stat-value" id="statActiveAccounts">0</div>
+            </div>
+        </div>
+
+        <div id="noGcAlertContainer"></div>
+
+        <section id="accountsCard" class="card" style="display: none;">
+            <div class="card-header">
+                <div>
+                    <h1 class="card-title">Customer Balances</h1>
+                    <p class="card-subtitle">Ordered from highest balance owed to highest credit</p>
+                </div>
+            </div>
+
+            <div class="billing-toolbar">
+                <div class="billing-search">
+                    <label for="billingSearchInput" class="form-label" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0);">Search accounts</label>
+                    <input type="text" id="billingSearchInput" placeholder="Search customer name..." oninput="renderAccountList()">
+                </div>
+                <div class="segmented-control" role="tablist" aria-label="Filter Accounts">
+                    <button type="button" class="segmented-btn active" data-filter="all" onclick="setBillingFilter('all')">All</button>
+                    <button type="button" class="segmented-btn" data-filter="owed" onclick="setBillingFilter('owed')">Owed</button>
+                    <button type="button" class="segmented-btn" data-filter="nogc" onclick="setBillingFilter('nogc')">Missing GC</button>
+                </div>
+            </div>
+
+            <div id="billingList" class="account-list"></div>
+        </section>
+    </main>
 
     <script>
+        let allActiveBalances = [];
+        let gcMap = {};
+        let currentFilter = 'all';
+
+        function escapeHtml(str) {
+            return String(str ?? '').replace(/[&<>"']/g, (m) => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                '"': '&quot;',
+                "'": '&#39;'
+            }[m]));
+        }
+
+        function setBillingFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.segmented-btn[data-filter]').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.filter === filter);
+            });
+            renderAccountList();
+        }
+
+        function renderAccountList() {
+            const billingList = document.getElementById('billingList');
+            const query = (document.getElementById('billingSearchInput').value || '').trim().toLowerCase();
+
+            const filtered = allActiveBalances.filter(c => {
+                const bal = parseFloat(c.current_balance_owed || 0);
+                if (currentFilter === 'owed' && bal <= 0) return false;
+                if (currentFilter === 'nogc' && gcMap[c.customer_id]) return false;
+                if (query && !(c.customer_name || '').toLowerCase().includes(query)) return false;
+                return true;
+            });
+
+            if (filtered.length === 0) {
+                billingList.innerHTML = `<p style="text-align:center;color:var(--text-muted);padding:18px 0;margin:0;">No matching accounts to display.</p>`;
+                return;
+            }
+
+            billingList.innerHTML = filtered.map(customer => {
+                const starting = parseFloat(customer.starting_balance || 0);
+                const incurred = parseFloat(customer.total_lesson_fees || 0);
+                const paid = parseFloat(customer.total_payments || 0);
+                const balance = parseFloat(customer.current_balance_owed || 0);
+                const formattedBalance = `£${Math.abs(balance).toFixed(2)}`;
+
+                let balanceClass = 'balance-zero';
+                let balanceLabel = 'Settled:';
+                let cardTone = '';
+                if (balance > 0) {
+                    balanceClass = 'balance-positive';
+                    balanceLabel = 'Amount Owed:';
+                    cardTone = ' is-owed';
+                } else if (balance < 0) {
+                    balanceClass = 'balance-zero';
+                    balanceLabel = 'In Credit:';
+                    cardTone = ' is-credit';
+                }
+
+                const statementUrl = `statement.html?customerId=${encodeURIComponent(customer.customer_id)}`;
+                const familyUrl = `families.html?customerId=${encodeURIComponent(customer.customer_id)}`;
+                const hasGc = Boolean(gcMap[customer.customer_id]);
+
+                return `
+                    <div class="customer-card${cardTone}">
+                        <div class="customer-info">
+                            <div class="customer-name-row">
+                                <span class="customer-name">${escapeHtml(customer.customer_name)}</span>
+                                ${!hasGc ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>' : ''}
+                            </div>
+                            <div class="details-text">Start: £${starting.toFixed(2)} · Incurred: £${incurred.toFixed(2)} · Paid: £${paid.toFixed(2)}</div>
+                            <div class="customer-balance ${balanceClass}">${balanceLabel} <strong>${formattedBalance}</strong></div>
+                        </div>
+                        <div class="customer-actions">
+                            <a href="${familyUrl}" class="btn btn-outline btn-sm">Family</a>
+                            <a href="${statementUrl}" class="btn btn-primary btn-sm">View Statement</a>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
         async function loadBalances() {
             try {
                 const [balancesRes, customersRes, pupilsRes] = await Promise.all([
@@ -60,73 +316,76 @@
                 const balances = balancesRes.data || [];
                 const customers = customersRes.data || [];
                 const customersWithPupils = new Set((pupilsRes.data || []).map(p => p.customer));
-                const gcMap = {}; customers.forEach(c => { gcMap[c.id] = c.gocardless_id; });
+                gcMap = {};
+                customers.forEach(c => { gcMap[c.id] = c.gocardless_id; });
 
                 document.getElementById('loading').style.display = 'none';
 
-                if (balances.length === 0) {
-                    document.getElementById('billingList').innerHTML = '<p style="text-align:center;">No customers found.</p>';
-                    return;
-                }
-
-                const activeBalances = balances.filter(b => {
+                allActiveBalances = balances.filter(b => {
                     const hasPupils = customersWithPupils.has(b.customer_id);
                     const balanceOwed = parseFloat(b.current_balance_owed || 0);
                     return hasPupils || balanceOwed !== 0;
                 });
 
-                const noGcCustomers = activeBalances.filter(b => !gcMap[b.customer_id]);
+                // Summary KPIs
+                let totalOwed = 0;
+                let accountsOwing = 0;
+                allActiveBalances.forEach(b => {
+                    const val = parseFloat(b.current_balance_owed || 0);
+                    if (val > 0) {
+                        totalOwed += val;
+                        accountsOwing += 1;
+                    }
+                });
+
+                const owedEl = document.getElementById('statTotalOwed');
+                owedEl.textContent = `£${totalOwed.toFixed(2)}`;
+                owedEl.classList.toggle('is-owed', totalOwed > 0);
+                owedEl.classList.toggle('is-ok', totalOwed === 0);
+                document.getElementById('statAccountsOwing').textContent = String(accountsOwing);
+                document.getElementById('statActiveAccounts').textContent = String(allActiveBalances.length);
+                document.getElementById('billingSummary').style.display = 'grid';
+
+                // Missing GoCardless Alert
+                const noGcCustomers = allActiveBalances.filter(b => !gcMap[b.customer_id]);
                 const alertContainer = document.getElementById('noGcAlertContainer');
-
                 if (noGcCustomers.length > 0) {
-                    let alertHtml = `<div class="gc-alert-section"><div class="gc-alert-title">⚠️ Action Required: Missing GoCardless Profiles (${noGcCustomers.length})</div><div style="font-size: 13px; color: #856404; margin-bottom: 12px;">These accounts were created in Studio Hub but have no matching GoCardless record yet. Ensure they register with their email address.</div>`;
-                    noGcCustomers.forEach(nc => {
-                        alertHtml += `<div class="gc-alert-item"><div><strong>${nc.customer_name}</strong><div style="font-size: 12px; color: #666;">Owed: £${parseFloat(nc.current_balance_owed || 0).toFixed(2)}</div></div><span style="background: #ffc107; color: #333; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: bold;">No GC Profile</span></div>`;
-                    });
-                    alertHtml += `</div>`;
-                    alertContainer.innerHTML = alertHtml;
-                }
-
-                const billingList = document.getElementById('billingList');
-                billingList.innerHTML = `<div class="section-header">All Accounts</div>`;
-
-                if (activeBalances.length === 0) {
-                    billingList.innerHTML += '<p style="text-align:center; color: #666; margin-top: 20px;">No active accounts to display.</p>';
-                    return;
-                }
-
-                activeBalances.forEach(customer => {
-                    const starting = parseFloat(customer.starting_balance || 0);
-                    const incurred = parseFloat(customer.total_lesson_fees || 0);
-                    const paid = parseFloat(customer.total_payments || 0);
-                    const balance = parseFloat(customer.current_balance_owed || 0);
-                    const formattedBalance = `£${Math.abs(balance).toFixed(2)}`;
-                    
-                    let balanceClass = ''; let balanceLabel = '';
-                    if (balance > 0) { balanceClass = 'balance-positive'; balanceLabel = 'Amount Owed:'; } 
-                    else if (balance < 0) { balanceClass = 'balance-zero'; balanceLabel = 'In Credit:'; } 
-                    else { balanceClass = 'balance-zero'; balanceLabel = 'Balance:'; }
-                    
-                    // URL Param Routing
-                    const statementUrl = `statement.html?customerId=${customer.customer_id}`;
-                    const hasGc = gcMap[customer.customer_id];
-
-                    billingList.innerHTML += `
-                        <div class="customer-card">
-                            <div class="customer-info">
-                                <div class="customer-name">${customer.customer_name} ${!hasGc ? '<span style="font-size: 11px; background: #fff3cd; color: #856404; border: 1px solid #ffeeba; padding: 2px 6px; border-radius: 4px; margin-left: 8px; vertical-align: middle;">No GC Profile</span>' : ''}</div>
-                                <div class="details-text">Start: £${starting.toFixed(2)} | Incurred: £${incurred.toFixed(2)} | Paid: £${paid.toFixed(2)}</div>
-                                <div class="customer-balance ${balanceClass}">${balanceLabel} <strong>${formattedBalance}</strong></div>
+                    const itemsHtml = noGcCustomers.map(nc => {
+                        const bal = parseFloat(nc.current_balance_owed || 0);
+                        return `
+                            <div class="gc-alert-item">
+                                <div>
+                                    <strong>${escapeHtml(nc.customer_name)}</strong>
+                                    <div style="font-size:0.79rem;color:var(--text-muted);">Balance: £${bal.toFixed(2)}</div>
+                                </div>
+                                <div style="display:flex;align-items:center;gap:8px;">
+                                    <span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>
+                                    <a href="families.html?customerId=${encodeURIComponent(nc.customer_id)}" class="btn btn-outline btn-xs">Edit Family ↗</a>
+                                </div>
                             </div>
-                            <button onclick="window.location.href='${statementUrl}'" class="statement-btn">View Statement</button>
+                        `;
+                    }).join('');
+
+                    alertContainer.innerHTML = `
+                        <div class="gc-alert-card">
+                            <div class="gc-alert-title">⚠️ Missing GoCardless Profiles (${noGcCustomers.length})</div>
+                            <p class="gc-alert-desc">These active accounts have no GoCardless ID linked yet. Make sure they register with the same email address, or link their CU... ID in Families.</p>
+                            <div class="gc-alert-list">${itemsHtml}</div>
                         </div>
                     `;
-                });
+                }
+
+                document.getElementById('accountsCard').style.display = 'block';
+                renderAccountList();
             } catch (error) {
-                console.error("Error loading balances:", error);
-                document.getElementById('loading').innerText = "Error loading data. Check console.";
+                console.error('Error loading balances:', error);
+                document.getElementById('loading').textContent = 'Error loading billing data. Please refresh.';
+                if (window.StudioUI?.showToast) {
+                    window.StudioUI.showToast('Could not load billing data: ' + error.message, 'error');
+                }
             }
         }
+
         loadBalances();
     </script>
 </body>
