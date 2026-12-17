@@ -593,7 +593,7 @@
                         .single(),
                     window.supabaseClient
                         .from('lessons')
-                        .select('created_at, lesson_fee, attendance, attendance_rules(description), pupils!inner(pupil_name, customer)')
+                        .select('created_at, lesson_fee, custom_fee, charge_description, attendance, attendance_rules(description), pupils!inner(pupil_name, customer)')
                         .eq('pupils.customer', CUSTOMER_ID),
                     window.supabaseClient
                         .from('payments')
@@ -632,9 +632,12 @@
                     const isMissed = l.attendance === 3 || attDesc.toLowerCase().includes('missed');
                     const isPresent = !attDesc || attDesc.toLowerCase().includes('present');
                     const pupilName = escapeHtml(l.pupils?.pupil_name || 'Student');
+                    const customDesc = (l.charge_description || '').trim();
 
                     let descHtml;
-                    if (isMissed) {
+                    if (customDesc) {
+                        descHtml = `${escapeHtml(customDesc)} (${pupilName})`;
+                    } else if (isMissed) {
                         descHtml = `Missed Lesson (${pupilName}) <span class="missed-badge">Missed</span>`;
                     } else if (!isPresent) {
                         descHtml = `${escapeHtml(attDesc)} (${pupilName})`;

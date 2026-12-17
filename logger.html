@@ -13,6 +13,7 @@
     <script src="js/bouncer.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
+    <script src="js/fixed-cost-modal.js"></script>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
 
     <style>
@@ -1224,6 +1225,7 @@
                     window.supabaseClient
                         .from('lessons')
                         .select('id, pupil_id, created_at, attendance')
+                        .is('custom_fee', null)
                         .gte('created_at', academicStart.toISOString()),
                     window.supabaseClient.functions.invoke('manage-gocardless-connection', {
                         body: { action: 'status' }
@@ -1454,7 +1456,23 @@
                 pills.push(`<a href="schedule.html" class="pill pill-link pill-ok">📊 Plan: ${snap.taken}/${snap.planTotal} · +${snap.buffer} Buffer</a>`);
             }
 
+            // 3. Quiet Fixed-Cost Session trigger (e.g. Exam Accompaniment)
+            pills.push(`<button type="button" class="btn btn-outline btn-xs" onclick="openFixedCostForCurrentPupil()" title="Log a fixed-cost session such as Exam Accompaniment">+ Fixed-Cost Session</button>`);
+
             strip.innerHTML = pills.join('');
+        }
+
+        function openFixedCostForCurrentPupil() {
+            const pupilId = document.getElementById('pupilSelect')?.value || '';
+            window.StudioFixedCost?.open({
+                pupilId,
+                pupils,
+                attendanceRules,
+                isGoCardlessConnected,
+                onSaved: async () => {
+                    await handlePupilChange();
+                }
+            });
         }
 
         function renderHistoryList() {
@@ -1473,9 +1491,11 @@
                 const time = dateObj.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 
                 const rule = attendanceRules.find(a => a.id == lesson.attendance);
-                const attText = rule?.description || 'Lesson';
-                const isCancel = Boolean(lesson.cancellation_details || lesson.cancellation_date) ||
-                    attText.toLowerCase().includes('cancel') || attText.toLowerCase().includes('miss');
+                const customDesc = (lesson.charge_description || '').trim();
+                const isFixedCost = lesson.custom_fee !== null && lesson.custom_fee !== undefined;
+                const attText = customDesc || (isFixedCost ? 'Fixed-Cost Session' : (rule?.description || 'Lesson'));
+                const isCancel = !isFixedCost && (Boolean(lesson.cancellation_details || lesson.cancellation_date) ||
+                    attText.toLowerCase().includes('cancel') || attText.toLowerCase().includes('miss'));
 
                 const locked = isLessonPaygLocked(lesson);
                 let paygBadge = '';

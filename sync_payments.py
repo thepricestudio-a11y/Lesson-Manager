@@ -288,7 +288,7 @@ def sync_teacher(supabase: Client, job: dict) -> None:
 
     unprocessed_payg = (
         supabase.table("lessons")
-        .select("id, pupil_id, lesson_fee")
+        .select("id, pupil_id, lesson_fee, charge_description")
         .eq("teacher_id", teacher_id)
         .eq("payg", True)
         .is_("payg_status", "null")
@@ -334,12 +334,14 @@ def sync_teacher(supabase: Client, job: dict) -> None:
 
             if gc_mandate_id and fee and float(fee) > 0:
                 try:
+                    raw_desc = (lesson.get("charge_description") or "").strip()
+                    gc_description = (raw_desc or "Lesson PAYG Charge")[:100]
                     payment = gc_client.payments.create(
                         params={
                             "amount": int(round(float(fee) * 100)),
                             "currency": "GBP",
                             "links": {"mandate": gc_mandate_id},
-                            "description": "Lesson PAYG Charge",
+                            "description": gc_description,
                             "metadata": {"lesson_id": str(lesson["id"])},
                         },
                         headers={
