@@ -251,10 +251,13 @@
                         </div>
                         <div class="fc-form-full">
                             <div class="fc-payg-box" id="fcPaygBox">
-                                <label class="fc-payg-check" id="fcPaygToggleLabel">
-                                    <input type="checkbox" id="fcPaygCheckbox" checked>
-                                    <span>Charge via GoCardless PAYG tonight</span>
-                                </label>
+                                <label class="form-label" for="fcPaymentMode">Payment Method</label>
+                                <select id="fcPaymentMode" required>
+                                    <option value="gocardless_payg">GoCardless PAYG (collect tonight)</option>
+                                    <option value="bacs_paid">Paid now by BACS (records payment immediately)</option>
+                                    <option value="cash_paid">Paid now by Cash (records payment immediately)</option>
+                                    <option value="account_balance">Add to Account Balance (pay later by BACS / Cash)</option>
+                                </select>
                                 <p class="fc-payg-hint" id="fcPaygHint"></p>
                             </div>
                         </div>
@@ -278,7 +281,7 @@
                 wrap.querySelector('#fcAmount').focus();
             });
         });
-        wrap.querySelector('#fcPaygCheckbox').addEventListener('change', updatePaygHint);
+        wrap.querySelector('#fcPaymentMode').addEventListener('change', updatePaygHint);
         wrap.querySelector('#fcSessionForm').addEventListener('submit', handleSubmit);
 
         document.addEventListener('keydown', (e) => {
@@ -292,24 +295,27 @@
         return modalEl;
     }
 
+    function generateManualPaymentId() {
+        if (window.crypto?.randomUUID) {
+            return 'MAN_' + window.crypto.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase();
+        }
+        return 'MAN_' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
+    }
+
     function updatePaygHint() {
         if (!modalEl || !activeConfig) return;
-        const gcOn = Boolean(activeConfig.isGoCardlessConnected);
-        const toggleLabel = modalEl.querySelector('#fcPaygToggleLabel');
-        const checkbox = modalEl.querySelector('#fcPaygCheckbox');
+        const modeSelect = modalEl.querySelector('#fcPaymentMode');
         const hintEl = modalEl.querySelector('#fcPaygHint');
+        const mode = modeSelect.value;
 
-        if (gcOn) {
-            toggleLabel.style.display = 'flex';
-            if (checkbox.checked) {
-                hintEl.textContent = 'Default: a one-off Direct Debit payment will be requested tonight, and an email confirmation will be sent to the family now.';
-            } else {
-                hintEl.textContent = 'Account balance only: no automatic GoCardless payment will be requested. An email confirmation will still be sent to the family now.';
-            }
+        if (mode === 'gocardless_payg') {
+            hintEl.textContent = 'Default: a one-off Direct Debit payment will be requested tonight, and an email confirmation will be sent to the family now.';
+        } else if (mode === 'bacs_paid') {
+            hintEl.textContent = 'Records this session and immediately logs a matching BACS payment so the family balance stays settled. Sends a receipt email now.';
+        } else if (mode === 'cash_paid') {
+            hintEl.textContent = 'Records this session and immediately logs a matching Cash payment so the family balance stays settled. Sends a receipt email now.';
         } else {
-            toggleLabel.style.display = 'none';
-            checkbox.checked = false;
-            hintEl.textContent = 'This charge will be added to the family\'s account balance (payable by BACS or Cash), and an email confirmation will be sent to the family now.';
+            hintEl.textContent = 'Adds this charge to the family\'s account balance (payable separately by BACS or Cash) and emails the family now.';
         }
     }
 
@@ -387,7 +393,15 @@
         }
 
         modal.querySelector('#fcDate').value = todayIsoDate();
-        modal.querySelector('#fcPaygCheckbox').checked = Boolean(activeConfig.isGoCardlessConnected);
+
+        const modeSelect = modal.querySelector('#fcPaymentMode');
+        const gcOption = modeSelect.querySelector('option[value="gocardless_payg"]');
+        const gcOn = Boolean(activeConfig.isGoCardlessConnected);
+        if (gcOption) {
+            gcOption.hidden = !gcOn;
+            gcOption.disabled = !gcOn;
+        }
+        modeSelect.value = gcOn ? 'gocardless_payg' : 'bacs_paid';
         updatePaygHint();
 
         modal.classList.add('is-open');
@@ -407,7 +421,10 @@
         const sessionDate = modalEl.querySelector('#fcDate').value;
         const familyNote = modalEl.querySelector('#fcFamilyNote').value.trim();
         const privateNote = modalEl.querySelector('#fcPrivateNote').value.trim();
-        const isPayg = Boolean(activeConfig.isGoCardlessConnected && modalEl.querySelector('#fcPaygCheckbox').checked);
+        const paymentMode = modalEl.querySelector('#fcPaymentMode').value;
+        const isPayg = Boolean(activeConfig.isGoCardlessConnected && paymentMode === 'gocardless_payg');
+        const isPaidNowBacs = paymentMode === 'bacs_paid';
+        const isPaidNowCash = paymentMode === 'cash_paid';
 
         if (!pupilId) {
             notify('Please select a student.', 'error');
@@ -432,6 +449,11 @@
             return;
         }
 
+        if ((isPaidNowBacs || isPaidNowCash) && !pupil.customer) {
+            notify('This student is not linked to a family billing account yet. Link them in Families first.', 'error');
+            return;
+        }
+
         const billableRule =
             activeConfig.attendanceRules.find((r) => r.bill === true && r.is_active !== false && String(r.description || '').toLowerCase().includes('present')) ||
             activeConfig.attendanceRules.find((r) => r.bill === true && r.is_active !== false) ||
@@ -450,6 +472,7 @@
             const fixedFee = Number(amount.toFixed(2));
             const createdAtIso = new Date(`${sessionDate}T12:00:00`).toISOString();
 
+            // 1. Record the fixed-cost session in lessons (excluded from annual lesson counts via custom_fee)
             const { error: insertError } = await window.supabaseClient
                 .from('lessons')
                 .insert([{
@@ -467,7 +490,28 @@
 
             if (insertError) throw insertError;
 
-            // Always send confirmation email to the family billing email (falling back to pupil email)
+            // 2. If paid now by BACS or Cash, immediately record the matching payment so balance stays settled
+            if (isPaidNowBacs || isPaidNowCash) {
+                const manualMethod = isPaidNowBacs ? 'bacs' : 'cash';
+                const { error: payError } = await window.supabaseClient
+                    .from('payments')
+                    .insert([{
+                        id: generateManualPaymentId(),
+                        customer_id: pupil.customer,
+                        customer: pupil.customer,
+                        mandate: null,
+                        payment_method: manualMethod,
+                        amount: fixedFee,
+                        amount_refunded: 0,
+                        currency: 'GBP',
+                        status: 'confirmed',
+                        charge_date: sessionDate,
+                        description: `${description} (${pupil.pupil_name})`
+                    }]);
+                if (payError) throw payError;
+            }
+
+            // 3. Always send confirmation email to the family billing email (falling back to pupil email)
             let customer = activeConfig.customers.find((c) => String(c.id) === String(pupil.customer));
             if (!customer && pupil.customer) {
                 const { data: custRow } = await window.supabaseClient
@@ -486,20 +530,31 @@
             const formattedFee = `£${fixedFee.toFixed(2)}`;
             const formattedDate = formatUkDate(sessionDate);
             const summaryLine = `Session Summary: ${description} for ${pupil.pupil_name} on ${formattedDate} (${formattedFee}).`;
-            const accountNote = isPayg
-                ? `Account Note: A one-off payment of ${formattedFee} for ${description} will be automatically requested via your GoCardless Direct Debit shortly. You will receive a standard confirmation email from GoCardless once the payment is initiated.`
-                : `Account Note: This ${formattedFee} charge for ${description} has been added to your studio account balance and will appear on your statement.`;
+
+            let accountNote;
+            let statusSuffix;
+            if (isPayg) {
+                accountNote = `Account Note: A one-off payment of ${formattedFee} for ${description} will be automatically requested via your GoCardless Direct Debit shortly. You will receive a standard confirmation email from GoCardless once the payment is initiated.`;
+                statusSuffix = ' (GoCardless PAYG)';
+            } else if (isPaidNowBacs) {
+                accountNote = `Account Note: Thank you — your ${formattedFee} BACS payment for ${description} has been recorded on your studio statement.`;
+                statusSuffix = ' (paid by BACS)';
+            } else if (isPaidNowCash) {
+                accountNote = `Account Note: Thank you — your ${formattedFee} Cash payment for ${description} has been recorded on your studio statement.`;
+                statusSuffix = ' (paid by Cash)';
+            } else {
+                accountNote = `Account Note: This ${formattedFee} charge for ${description} has been added to your studio account balance (payable by BACS or Cash) and will appear on your statement.`;
+                statusSuffix = ' (added to account)';
+            }
 
             const emailBody = familyNote
                 ? `${summaryLine}\n\n${familyNote}\n\n---\n${accountNote}`
                 : `${summaryLine}\n\n---\n${accountNote}`;
 
-            const paygSuffix = isPayg ? ' (GoCardless PAYG)' : ' (added to account)';
-
             if (!recipientEmail) {
-                notify(`${description} (${formattedFee}) saved${paygSuffix}, but no email address is on file for this family.`, 'warn');
+                notify(`${description} (${formattedFee}) saved${statusSuffix}, but no email address is on file for this family.`, 'warn');
             } else if (!window.emailjs) {
-                notify(`${description} (${formattedFee}) saved${paygSuffix}, but EmailJS failed to load so no email was sent.`, 'warn');
+                notify(`${description} (${formattedFee}) saved${statusSuffix}, but EmailJS failed to load so no email was sent.`, 'warn');
             } else {
                 submitBtn.textContent = 'Sending Email...';
                 try {
@@ -516,10 +571,10 @@
                         reply_to: identity.replyTo,
                         from_name: identity.studioName
                     });
-                    notify(`${description} (${formattedFee}) saved${paygSuffix} and email sent!`, 'success');
+                    notify(`${description} (${formattedFee}) saved${statusSuffix} and email sent!`, 'success');
                 } catch (emailErr) {
                     console.error('Fixed-cost EmailJS error:', emailErr);
-                    notify(`${description} saved${paygSuffix}, but sending the email failed: ${emailErr?.text || emailErr?.message || 'Unknown error'}.`, 'warn');
+                    notify(`${description} saved${statusSuffix}, but sending the email failed: ${emailErr?.text || emailErr?.message || 'Unknown error'}.`, 'warn');
                 }
             }
 
