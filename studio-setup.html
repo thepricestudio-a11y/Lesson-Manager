@@ -108,26 +108,105 @@
             accent-color: var(--nature-green);
             cursor: pointer;
         }
-        .rate-location-group {
+        .location-card {
+            background: var(--surface-subtle);
             border: 1px solid var(--border);
             border-radius: 10px;
-            padding: 12px 14px;
-            background: var(--surface-subtle);
-            margin-bottom: 10px;
+            padding: 10px 12px;
         }
-        .rate-location-header {
+        .location-card.is-retired {
+            opacity: 0.68;
+            background: #f3f4f3;
+        }
+        .location-card.needs-rate {
+            border-color: var(--warn-border);
+            background: var(--warn-bg);
+        }
+        .location-row-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 8px;
+            gap: 10px;
             flex-wrap: wrap;
-            margin-bottom: 8px;
         }
-        .rate-location-name {
-            font-family: var(--font-heading);
+        .location-fields {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1 1 320px;
+            min-width: 0;
+            flex-wrap: wrap;
+        }
+        .location-fields .loc-name-input {
+            flex: 1 1 180px;
+            min-height: 38px;
+            padding: 6px 10px;
+        }
+        .rate-input-wrap {
+            display: inline-flex;
+            align-items: center;
+            background: #ffffff;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 9px;
+            padding: 0 10px;
+            min-height: 38px;
+            gap: 4px;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+        .rate-input-wrap:focus-within {
+            border-color: var(--nature-green);
+            box-shadow: 0 0 0 3px rgba(74, 124, 89, 0.16);
+        }
+        .rate-input-wrap .rate-affix {
+            font-size: 0.84rem;
             font-weight: 700;
-            font-size: 0.96rem;
+            color: var(--text-muted);
+            user-select: none;
+        }
+        .rate-input-wrap .loc-rate-input {
+            width: 76px;
+            min-height: 34px;
+            border: none;
+            background: transparent;
+            padding: 4px 2px;
+            font-weight: 700;
+            font-size: 0.92rem;
             color: var(--tuxedo-black);
+            outline: none;
+            box-shadow: none;
+        }
+        .rate-input-wrap .loc-rate-input:focus {
+            outline: none;
+            box-shadow: none;
+        }
+        .schedule-toggle-btn.is-open {
+            background: var(--tuxedo-black);
+            color: #ffffff;
+            border-color: var(--tuxedo-black);
+        }
+        .rate-schedule-drawer {
+            margin-top: 10px;
+            padding: 12px;
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            border-radius: 9px;
+            display: none;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .rate-schedule-drawer.is-open {
+            display: flex;
+        }
+        .rate-drawer-heading {
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            margin: 0;
+        }
+        .rate-drawer-sub {
+            font-size: 0.79rem;
+            color: var(--text-muted);
+            margin: 2px 0 0;
         }
         .rate-history-list {
             display: flex;
@@ -139,17 +218,43 @@
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            background: #ffffff;
+            background: var(--surface-subtle);
             border: 1px solid rgba(0, 0, 0, 0.07);
             border-radius: 8px;
-            padding: 7px 11px;
-            font-size: 0.87rem;
+            padding: 6px 10px;
+            font-size: 0.84rem;
             flex-wrap: wrap;
         }
         .rate-amount {
             font-family: var(--font-heading);
             font-weight: 700;
             color: var(--tuxedo-black);
+        }
+        .schedule-rate-bar {
+            display: flex;
+            align-items: flex-end;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .schedule-rate-bar .inline-add-field {
+            flex: 0 1 165px;
+        }
+        .schedule-rate-bar input {
+            min-height: 38px;
+            padding: 6px 10px;
+            font-size: 0.88rem;
+        }
+        .rate-history-section {
+            padding-top: 8px;
+            border-top: 1px dashed var(--border-strong);
+        }
+        .rate-history-label {
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            margin: 0 0 6px;
         }
         .empty-hint {
             font-size: 0.85rem;
@@ -219,63 +324,37 @@
     <main class="page-shell-narrow setup-shell">
         <div id="missingRatesAlert" class="setup-alert" role="alert"></div>
 
-        <!-- 1. TEACHING LOCATIONS -->
+        <!-- 1. TEACHING LOCATIONS & RATES -->
         <section class="card setup-card">
             <div class="card-header">
                 <div>
-                    <h1 class="card-title">1. Teaching Locations</h1>
-                    <p class="card-subtitle">Venues where you teach (e.g. Studio, Online, or schools). Retiring a venue hides it from new lessons while keeping past records intact.</p>
+                    <h1 class="card-title">1. Teaching Locations &amp; Rates</h1>
+                    <p class="card-subtitle">Venues where you teach and their hourly billing rates. Edit a rate inline to apply from today, or click <strong>Change from Date</strong> on any location to schedule a future rate increase, backdate a rate, or view rate history.</p>
                 </div>
             </div>
 
             <div id="locationsList" class="item-list">
-                <p class="empty-hint">Loading locations...</p>
+                <p class="empty-hint">Loading locations &amp; rates...</p>
             </div>
 
             <form class="inline-add-bar" onsubmit="handleAddLocation(event)">
                 <div class="inline-add-field">
-                    <label class="form-label" for="newLocationName">Add Teaching Location</label>
+                    <label class="form-label" for="newLocationName">Location Name</label>
                     <input type="text" id="newLocationName" placeholder="e.g. St Mary's School" required>
+                </div>
+                <div class="inline-add-field" style="max-width: 170px;">
+                    <label class="form-label" for="newLocationRate">Hourly Rate (£)</label>
+                    <input type="number" id="newLocationRate" step="0.01" min="0" placeholder="48.00" required>
                 </div>
                 <button type="submit" id="addLocationBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Location</button>
             </form>
         </section>
 
-        <!-- 2. HOURLY BILLING RATES -->
+        <!-- 2. ATTENDANCE & CANCELLATION RULES -->
         <section class="card setup-card">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">2. Hourly Billing Rates</h2>
-                    <p class="card-subtitle">Lesson fees are calculated automatically from the most recent rate effective on or before the lesson date.</p>
-                </div>
-            </div>
-
-            <div id="ratesList">
-                <p class="empty-hint">Loading billing rates...</p>
-            </div>
-
-            <form class="inline-add-bar" onsubmit="handleAddRate(event)" style="margin-top: 14px;">
-                <div class="inline-add-field">
-                    <label class="form-label" for="newRateLocation">Location</label>
-                    <select id="newRateLocation" required></select>
-                </div>
-                <div class="inline-add-field" style="max-width: 160px;">
-                    <label class="form-label" for="newRateAmount">Hourly Rate (£)</label>
-                    <input type="number" id="newRateAmount" step="0.01" min="0" placeholder="48.00" required>
-                </div>
-                <div class="inline-add-field" style="max-width: 180px;">
-                    <label class="form-label" for="newRateEffectiveFrom">Effective From</label>
-                    <input type="date" id="newRateEffectiveFrom" required>
-                </div>
-                <button type="submit" id="addRateBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Rate</button>
-            </form>
-        </section>
-
-        <!-- 3. ATTENDANCE & CANCELLATION RULES -->
-        <section class="card setup-card">
-            <div class="card-header">
-                <div>
-                    <h2 class="card-title">3. Attendance &amp; Cancellation Rules</h2>
+                    <h2 class="card-title">2. Attendance &amp; Cancellation Rules</h2>
                     <p class="card-subtitle">Control which lesson statuses are billed (and count toward annual payment plans) versus £0.00.</p>
                 </div>
             </div>
@@ -297,11 +376,11 @@
             </form>
         </section>
 
-        <!-- 4. GOCARDLESS DIRECT DEBIT -->
+        <!-- 3. GOCARDLESS DIRECT DEBIT -->
         <section class="card setup-card" id="gocardlessSection">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">4. GoCardless Direct Debit</h2>
+                    <h2 class="card-title">3. GoCardless Direct Debit</h2>
                     <p class="card-subtitle">Optional. Connect your own GoCardless account to sync Direct Debit payments automatically each night and collect PAYG lessons. If you prefer BACS or Cash only, leave this disconnected and record payments directly in Billing.</p>
                 </div>
             </div>
@@ -377,7 +456,6 @@
                 });
 
                 renderLocations();
-                renderRates();
                 renderRules();
                 updateMissingRatesAlert();
             } catch (err) {
@@ -396,7 +474,7 @@
 
             if (missing.length > 0) {
                 const names = missing.map(m => m.location_name).join(', ');
-                alertEl.textContent = `⚠️ Hourly billing rate needed for: ${names}. Lessons logged at a location without an effective rate will be charged £0.00 until you add one below.`;
+                alertEl.textContent = `⚠️ Hourly rate needed for: ${names}. Lessons logged at a location without a rate will be charged £0.00 until you enter one below and click Save.`;
                 alertEl.style.display = 'block';
             } else {
                 alertEl.style.display = 'none';
@@ -404,41 +482,140 @@
         }
 
         /* =====================================================================
-           1. Teaching Locations
+           1. Teaching Locations & Rates
            ===================================================================== */
+
+        function getRatesForLocation(locId) {
+            return billingRates
+                .filter(r => Number(r.location_id) === Number(locId))
+                .sort((a, b) => {
+                    const cmp = String(b.effective_from).localeCompare(String(a.effective_from));
+                    return cmp !== 0 ? cmp : Number(b.rate_id) - Number(a.rate_id);
+                });
+        }
+
+        function toggleRateScheduleDrawer(locId) {
+            const card = document.querySelector(`.location-card[data-location-id="${locId}"]`);
+            if (!card) return;
+            const drawer = card.querySelector('.rate-schedule-drawer');
+            const btn = card.querySelector('.schedule-toggle-btn');
+            if (!drawer || !btn) return;
+
+            const willOpen = !drawer.classList.contains('is-open');
+            drawer.classList.toggle('is-open', willOpen);
+            btn.classList.toggle('is-open', willOpen);
+            btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+            if (willOpen) {
+                const rateInput = drawer.querySelector('.sched-rate-input');
+                if (rateInput) rateInput.focus();
+            }
+        }
 
         function renderLocations() {
             const listEl = document.getElementById('locationsList');
-            const rateLocSelect = document.getElementById('newRateLocation');
+            const today = todayIsoDate();
 
-            const activeLocs = locations.filter(l => l.is_active !== false);
-            rateLocSelect.innerHTML = activeLocs.length > 0
-                ? activeLocs.map(l => `<option value="${Number(l.id)}">${escapeHtml(l.location_name)}</option>`).join('')
-                : '<option value="">-- Add an active location first --</option>';
+            const openIds = new Set(
+                Array.from(listEl.querySelectorAll('.location-card .rate-schedule-drawer.is-open'))
+                    .map(d => d.closest('.location-card')?.dataset.locationId)
+                    .filter(Boolean)
+            );
 
             if (locations.length === 0) {
-                listEl.innerHTML = '<p class="empty-hint">No teaching locations yet. Add one below (e.g. Studio or Online).</p>';
+                listEl.innerHTML = '<p class="empty-hint">No teaching locations yet. Add a location and its hourly rate below (e.g. Studio, £48.00).</p>';
                 return;
             }
 
             listEl.innerHTML = locations.map(loc => {
+                const locId = Number(loc.id);
                 const active = loc.is_active !== false;
-                const badge = active
-                    ? '<span class="pill pill-ok">Active</span>'
-                    : '<span class="pill pill-muted">Retired</span>';
+                const locRates = getRatesForLocation(locId);
+                const activeRate = locRates.find(r => String(r.effective_from).slice(0, 10) <= today);
+                const upcomingRates = locRates
+                    .filter(r => String(r.effective_from).slice(0, 10) > today)
+                    .sort((a, b) => String(a.effective_from).localeCompare(String(b.effective_from)));
+                const nextUpcoming = upcomingRates[0] || null;
+                const needsRate = active && !activeRate;
+
+                const statusPills = [];
+                if (!active) {
+                    statusPills.push('<span class="pill pill-muted">Retired</span>');
+                } else if (needsRate) {
+                    statusPills.push('<span class="pill pill-danger">Rate needed</span>');
+                }
+                if (nextUpcoming) {
+                    statusPills.push(`<span class="pill pill-warn">£${parseFloat(nextUpcoming.hourly_rate).toFixed(2)}/hr from ${escapeHtml(formatDisplayDate(nextUpcoming.effective_from))}</span>`);
+                }
+
                 const toggleBtn = active
-                    ? `<button type="button" class="btn btn-outline btn-xs" onclick="toggleLocationActive(${Number(loc.id)}, false)">Retire</button>`
-                    : `<button type="button" class="btn btn-secondary btn-xs" onclick="toggleLocationActive(${Number(loc.id)}, true)">Restore</button>`;
+                    ? `<button type="button" class="btn btn-outline btn-xs" onclick="toggleLocationActive(${locId}, false)">Retire</button>`
+                    : `<button type="button" class="btn btn-secondary btn-xs" onclick="toggleLocationActive(${locId}, true)">Restore</button>`;
+
+                const entriesHtml = locRates.length > 0
+                    ? locRates.map(r => {
+                        const isCurrent = activeRate && Number(activeRate.rate_id) === Number(r.rate_id);
+                        const isFuture = String(r.effective_from).slice(0, 10) > today;
+                        const statusTag = isCurrent
+                            ? '<span class="pill pill-ok" style="padding:2px 8px;font-size:0.72rem;">Active</span>'
+                            : (isFuture
+                                ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">Upcoming</span>'
+                                : '<span class="pill pill-muted" style="padding:2px 8px;font-size:0.72rem;">Past</span>');
+
+                        return `
+                            <div class="rate-entry">
+                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                    <span class="rate-amount">£${parseFloat(r.hourly_rate).toFixed(2)} / hr</span>
+                                    <span style="color:var(--text-muted);">from ${escapeHtml(formatDisplayDate(r.effective_from))}</span>
+                                    ${statusTag}
+                                </div>
+                                <button type="button" class="btn btn-outline btn-xs" onclick="deleteRate(${Number(r.rate_id)})">🗑️ Delete</button>
+                            </div>
+                        `;
+                    }).join('')
+                    : '<p class="empty-hint">No rates recorded for this location yet.</p>';
+
+                const isOpen = openIds.has(String(locId));
+                const historyCountText = locRates.length > 1 ? ` (${locRates.length})` : '';
 
                 return `
-                    <div class="setup-row${active ? '' : ' is-retired'}" data-location-id="${Number(loc.id)}">
-                        <div class="setup-row-main">
-                            <input type="text" class="loc-name-input" value="${escapeHtml(loc.location_name)}" aria-label="Location name">
-                            ${badge}
-                        </div>
-                        <div class="setup-row-actions">
-                            <button type="button" class="btn btn-outline btn-xs" onclick="saveLocationName(${Number(loc.id)}, this)">Save Name</button>
-                            ${toggleBtn}
+                    <div class="location-card${active ? '' : ' is-retired'}${needsRate ? ' needs-rate' : ''}" data-location-id="${locId}">
+                        <form class="location-row-top" onsubmit="handleSaveLocation(event, ${locId})">
+                            <div class="location-fields">
+                                <input type="text" class="loc-name-input" value="${escapeHtml(loc.location_name)}" aria-label="Location name" required>
+                                <label class="rate-input-wrap" aria-label="Hourly rate">
+                                    <span class="rate-affix">£</span>
+                                    <input type="number" class="loc-rate-input" step="0.01" min="0" placeholder="0.00" value="${activeRate ? parseFloat(activeRate.hourly_rate).toFixed(2) : ''}">
+                                    <span class="rate-affix">/hr</span>
+                                </label>
+                                ${statusPills.join('')}
+                            </div>
+                            <div class="setup-row-actions">
+                                <button type="submit" class="btn btn-outline btn-xs save-loc-btn">Save</button>
+                                <button type="button" class="btn btn-outline btn-xs schedule-toggle-btn${isOpen ? ' is-open' : ''}" aria-expanded="${isOpen ? 'true' : 'false'}" onclick="toggleRateScheduleDrawer(${locId})">📅 Change from Date${historyCountText}</button>
+                                ${toggleBtn}
+                            </div>
+                        </form>
+                        <div class="rate-schedule-drawer${isOpen ? ' is-open' : ''}">
+                            <div>
+                                <p class="rate-drawer-heading">Update rate from a specific date</p>
+                                <p class="rate-drawer-sub">Schedule a future rate increase or backdate a rate. Lessons before that date keep their original fee.</p>
+                            </div>
+                            <form class="schedule-rate-bar" onsubmit="handleScheduleRate(event, ${locId})">
+                                <div class="inline-add-field">
+                                    <label class="form-label" style="font-size:0.78rem;margin-bottom:3px;">New Hourly Rate (£)</label>
+                                    <input type="number" class="sched-rate-input" step="0.01" min="0" placeholder="${activeRate ? parseFloat(activeRate.hourly_rate).toFixed(2) : '48.00'}" required>
+                                </div>
+                                <div class="inline-add-field">
+                                    <label class="form-label" style="font-size:0.78rem;margin-bottom:3px;">Effective From</label>
+                                    <input type="date" class="sched-date-input" value="${today}" required>
+                                </div>
+                                <button type="submit" class="btn btn-primary btn-xs sched-rate-btn" style="min-height: 38px;">Save Rate</button>
+                            </form>
+                            <div class="rate-history-section">
+                                <p class="rate-history-label">Rate History</p>
+                                <div class="rate-history-list">${entriesHtml}</div>
+                            </div>
                         </div>
                     </div>
                 `;
@@ -447,20 +624,43 @@
 
         async function handleAddLocation(e) {
             e.preventDefault();
-            const input = document.getElementById('newLocationName');
+            const nameInput = document.getElementById('newLocationName');
+            const rateInput = document.getElementById('newLocationRate');
             const btn = document.getElementById('addLocationBtn');
-            const name = input.value.trim();
+            const name = nameInput.value.trim();
+            const rateVal = parseFloat(rateInput.value);
+
             if (!name) return;
+            if (isNaN(rateVal) || rateVal < 0) {
+                notify('Please enter a valid hourly rate (0 or higher).', 'error');
+                return;
+            }
 
             btn.disabled = true;
             try {
-                const { error } = await window.supabaseClient
+                const { data: newLoc, error: locErr } = await window.supabaseClient
                     .from('locations')
-                    .insert([{ location_name: name, is_active: true }]);
-                if (error) throw error;
-                input.value = '';
+                    .insert([{ location_name: name, is_active: true }])
+                    .select()
+                    .single();
+                if (locErr) throw locErr;
+
+                const { error: rateErr } = await window.supabaseClient
+                    .from('billing_rates')
+                    .insert([{
+                        location_id: newLoc.id,
+                        hourly_rate: rateVal,
+                        effective_from: todayIsoDate()
+                    }]);
+                if (rateErr) {
+                    await loadSetupData();
+                    throw new Error(`Location "${name}" was added, but its rate could not be saved: ${rateErr.message}`);
+                }
+
+                nameInput.value = '';
+                rateInput.value = '';
                 await loadSetupData();
-                notify(`Location "${name}" added.`, 'success');
+                notify(`Location "${name}" added at £${rateVal.toFixed(2)}/hr.`, 'success');
             } catch (err) {
                 notify('Could not add location: ' + err.message, 'error');
             } finally {
@@ -468,24 +668,131 @@
             }
         }
 
-        async function saveLocationName(locId, btn) {
-            const row = btn.closest('.setup-row');
-            const newName = row.querySelector('.loc-name-input').value.trim();
+        async function handleSaveLocation(e, locId) {
+            e.preventDefault();
+            const form = e.target;
+            const loc = locations.find(l => Number(l.id) === Number(locId));
+            if (!loc) return;
+
+            const newName = form.querySelector('.loc-name-input').value.trim();
+            const rateRaw = form.querySelector('.loc-rate-input').value.trim();
+            const btn = form.querySelector('.save-loc-btn');
+
             if (!newName) {
                 notify('Location name cannot be blank.', 'error');
                 return;
             }
+
+            const today = todayIsoDate();
+            const locRates = getRatesForLocation(locId);
+            const activeRate = locRates.find(r => String(r.effective_from).slice(0, 10) <= today);
+
+            let newRate = null;
+            if (rateRaw === '') {
+                if (activeRate) {
+                    notify('Hourly rate cannot be blank.', 'error');
+                    return;
+                }
+            } else {
+                newRate = parseFloat(rateRaw);
+                if (isNaN(newRate) || newRate < 0) {
+                    notify('Please enter a valid hourly rate (0 or higher).', 'error');
+                    return;
+                }
+            }
+
+            const nameChanged = newName !== (loc.location_name || '');
+            const rateChanged = newRate !== null && (!activeRate || Math.abs(newRate - parseFloat(activeRate.hourly_rate)) > 0.0001);
+
+            if (!nameChanged && !rateChanged) {
+                notify('No changes to save.', 'info');
+                return;
+            }
+
             btn.disabled = true;
             try {
-                const { error } = await window.supabaseClient
-                    .from('locations')
-                    .update({ location_name: newName })
-                    .eq('id', locId);
-                if (error) throw error;
+                if (nameChanged) {
+                    const { error } = await window.supabaseClient
+                        .from('locations')
+                        .update({ location_name: newName })
+                        .eq('id', locId);
+                    if (error) throw error;
+                }
+
+                if (rateChanged) {
+                    const todayRate = locRates.find(r => String(r.effective_from).slice(0, 10) === today);
+                    if (todayRate) {
+                        const { error } = await window.supabaseClient
+                            .from('billing_rates')
+                            .update({ hourly_rate: newRate })
+                            .eq('rate_id', todayRate.rate_id);
+                        if (error) throw error;
+                    } else {
+                        const { error } = await window.supabaseClient
+                            .from('billing_rates')
+                            .insert([{
+                                location_id: locId,
+                                hourly_rate: newRate,
+                                effective_from: today
+                            }]);
+                        if (error) throw error;
+                    }
+                }
+
                 await loadSetupData();
-                notify('Location renamed.', 'success');
+                if (rateChanged) {
+                    notify(`"${newName}" updated (£${newRate.toFixed(2)}/hr).`, 'success');
+                } else {
+                    notify(`Location renamed to "${newName}".`, 'success');
+                }
             } catch (err) {
-                notify('Could not rename location: ' + err.message, 'error');
+                notify('Could not save location: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function handleScheduleRate(e, locId) {
+            e.preventDefault();
+            const form = e.target;
+            const rateInput = form.querySelector('.sched-rate-input');
+            const dateInput = form.querySelector('.sched-date-input');
+            const btn = form.querySelector('.sched-rate-btn');
+            const rateVal = parseFloat(rateInput.value);
+            const effDate = dateInput.value;
+
+            if (isNaN(rateVal) || rateVal < 0 || !effDate) {
+                notify('Please enter a valid hourly rate and effective date.', 'error');
+                return;
+            }
+
+            btn.disabled = true;
+            try {
+                const existingSameDate = getRatesForLocation(locId)
+                    .find(r => String(r.effective_from).slice(0, 10) === effDate);
+
+                if (existingSameDate) {
+                    const { error } = await window.supabaseClient
+                        .from('billing_rates')
+                        .update({ hourly_rate: rateVal })
+                        .eq('rate_id', existingSameDate.rate_id);
+                    if (error) throw error;
+                } else {
+                    const { error } = await window.supabaseClient
+                        .from('billing_rates')
+                        .insert([{
+                            location_id: locId,
+                            hourly_rate: rateVal,
+                            effective_from: effDate
+                        }]);
+                    if (error) throw error;
+                }
+
+                rateInput.value = '';
+                await loadSetupData();
+                notify(`Rate £${rateVal.toFixed(2)}/hr saved from ${formatDisplayDate(effDate)}.`, 'success');
+            } catch (err) {
+                notify('Could not save billing rate: ' + err.message, 'error');
             } finally {
                 btn.disabled = false;
             }
@@ -518,109 +825,15 @@
             }
         }
 
-        /* =====================================================================
-           2. Hourly Billing Rates
-           ===================================================================== */
+        async function deleteRate(rateId) {
+            const rate = billingRates.find(r => Number(r.rate_id) === Number(rateId));
+            const loc = rate ? locations.find(l => Number(l.id) === Number(rate.location_id)) : null;
+            const locName = loc ? loc.location_name : 'this location';
+            const dateLabel = rate ? formatDisplayDate(rate.effective_from) : '';
 
-        function renderRates() {
-            const container = document.getElementById('ratesList');
-            const today = todayIsoDate();
-
-            if (locations.length === 0) {
-                container.innerHTML = '<p class="empty-hint">Add a teaching location above first, then set its hourly rate here.</p>';
-                return;
-            }
-
-            const html = locations.map(loc => {
-                const locRates = billingRates
-                    .filter(r => Number(r.location_id) === Number(loc.id))
-                    .sort((a, b) => String(b.effective_from).localeCompare(String(a.effective_from)));
-
-                const activeRate = locRates.find(r => String(r.effective_from).slice(0, 10) <= today);
-                const locIsActive = loc.is_active !== false;
-
-                if (!locIsActive && locRates.length === 0) return '';
-
-                let currentBadge = '';
-                if (activeRate) {
-                    currentBadge = `<span class="pill pill-ok">Current: £${parseFloat(activeRate.hourly_rate).toFixed(2)} / hr</span>`;
-                } else if (locIsActive) {
-                    currentBadge = `<span class="pill pill-danger">No active rate (£0.00)</span>`;
-                } else {
-                    currentBadge = `<span class="pill pill-muted">Retired</span>`;
-                }
-
-                const entriesHtml = locRates.length > 0
-                    ? locRates.map(r => {
-                        const isCurrent = activeRate && Number(activeRate.rate_id) === Number(r.rate_id);
-                        const isFuture = String(r.effective_from).slice(0, 10) > today;
-                        const statusTag = isCurrent
-                            ? '<span class="pill pill-ok" style="padding:2px 8px;font-size:0.72rem;">Active</span>'
-                            : (isFuture ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">Upcoming</span>' : '<span class="pill pill-muted" style="padding:2px 8px;font-size:0.72rem;">Past</span>');
-
-                        return `
-                            <div class="rate-entry">
-                                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                                    <span class="rate-amount">£${parseFloat(r.hourly_rate).toFixed(2)} / hr</span>
-                                    <span style="color:var(--text-muted);">from ${escapeHtml(formatDisplayDate(r.effective_from))}</span>
-                                    ${statusTag}
-                                </div>
-                                <button type="button" class="btn btn-outline btn-xs" onclick="deleteRate(${Number(r.rate_id)}, '${escapeHtml(loc.location_name)}', '${escapeHtml(formatDisplayDate(r.effective_from))}')">🗑️ Delete</button>
-                            </div>
-                        `;
-                    }).join('')
-                    : '<p class="empty-hint">No hourly rates set for this location yet.</p>';
-
-                return `
-                    <div class="rate-location-group">
-                        <div class="rate-location-header">
-                            <span class="rate-location-name">${escapeHtml(loc.location_name)}${locIsActive ? '' : ' (Retired)'}</span>
-                            ${currentBadge}
-                        </div>
-                        <div class="rate-history-list">${entriesHtml}</div>
-                    </div>
-                `;
-            }).join('');
-
-            container.innerHTML = html || '<p class="empty-hint">No hourly rates configured yet.</p>';
-        }
-
-        async function handleAddRate(e) {
-            e.preventDefault();
-            const locId = document.getElementById('newRateLocation').value;
-            const rateVal = parseFloat(document.getElementById('newRateAmount').value);
-            const effDate = document.getElementById('newRateEffectiveFrom').value;
-            const btn = document.getElementById('addRateBtn');
-
-            if (!locId || isNaN(rateVal) || rateVal < 0 || !effDate) {
-                notify('Please choose a location, valid hourly rate, and effective date.', 'error');
-                return;
-            }
-
-            btn.disabled = true;
-            try {
-                const { error } = await window.supabaseClient
-                    .from('billing_rates')
-                    .insert([{
-                        location_id: parseInt(locId, 10),
-                        hourly_rate: rateVal,
-                        effective_from: effDate
-                    }]);
-                if (error) throw error;
-                document.getElementById('newRateAmount').value = '';
-                await loadSetupData();
-                notify(`Rate £${rateVal.toFixed(2)}/hr added.`, 'success');
-            } catch (err) {
-                notify('Could not add billing rate: ' + err.message, 'error');
-            } finally {
-                btn.disabled = false;
-            }
-        }
-
-        async function deleteRate(rateId, locName, dateLabel) {
             const ok = await window.StudioUI.confirmDialog({
                 title: 'Delete Hourly Rate?',
-                message: `Delete the rate for ${locName} effective from ${dateLabel}? Existing lessons keep their recorded fee unless edited.`,
+                message: `Delete the rate for ${locName}${dateLabel ? ` effective from ${dateLabel}` : ''}? Existing lessons keep their recorded fee unless edited.`,
                 confirmText: 'Delete Rate',
                 cancelText: 'Cancel',
                 danger: true
@@ -641,7 +854,7 @@
         }
 
         /* =====================================================================
-           3. Attendance & Cancellation Rules
+           2. Attendance & Cancellation Rules
            ===================================================================== */
 
         function renderRules() {
@@ -1028,7 +1241,6 @@
         }
 
         document.addEventListener('DOMContentLoaded', async () => {
-            document.getElementById('newRateEffectiveFrom').value = todayIsoDate();
             loadSetupData();
             const handledOAuth = await handleOAuthReturnIfPresent();
             if (!handledOAuth) {

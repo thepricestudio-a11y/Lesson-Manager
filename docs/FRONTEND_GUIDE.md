@@ -155,10 +155,9 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
 - **Purpose:** Self-service business configuration for independent teachers so new accounts can bill accurately with zero SQL.
 - **Behaviour:**
   - Displays a top warning banner if any active teaching location has no effective hourly billing rate yet (`£0.00` guard).
-  - **1. Teaching Locations (`public.locations`):** Add, rename, soft-retire (`is_active = false`), or restore venues.
-  - **2. Hourly Billing Rates (`public.billing_rates`):** Grouped by location showing current active rate, full effective-date history, and add/delete controls.
-  - **3. Attendance & Cancellation Rules (`public.attendance_rules`):** Add, rename, toggle `bill = true/false`, and soft-retire/restore rules (preserving historical lessons).
-  - **4. GoCardless Direct Debit (`manage-gocardless-connection`):** Optional self-service Direct Debit integration showing connection status, masked token hint, last nightly sync timestamp/result, one-click **Connect with GoCardless ↗** Partner OAuth flow (when server OAuth credentials are configured), guided Read/Write API token connection (with live verification before saving), and **Disconnect**. Teachers using BACS/Cash only can leave it disconnected.
+  - **1. Teaching Locations & Rates (`public.locations` + `public.billing_rates`):** Unified section where each location shows its name and current hourly rate inline, adding a new location sets its hourly rate in one step, and each location has a collapsible rate history / scheduled rate-change panel (plus soft-retire/restore).
+  - **2. Attendance & Cancellation Rules (`public.attendance_rules`):** Add, rename, toggle `bill = true/false`, and soft-retire/restore rules (preserving historical lessons).
+  - **3. GoCardless Direct Debit (`manage-gocardless-connection`):** Optional self-service Direct Debit integration showing connection status, masked token hint, last nightly sync timestamp/result, one-click **Connect with GoCardless ↗** Partner OAuth flow (when server OAuth credentials are configured), guided Read/Write API token connection (with live verification before saving), and **Disconnect**. Teachers using BACS/Cash only can leave it disconnected.
 
 ### 2.12 `account.html` — Teacher Account (`⚙️ Studio → Account`)
 - **Purpose:** Self-service profile & password management (`data-active-tab="studio" data-full-bleed="true"`).
