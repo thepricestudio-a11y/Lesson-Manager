@@ -275,43 +275,134 @@
             flex-shrink: 0;
         }
 
-        /* Attachment & PAYG Bottom Row */
+        /* Attachment Drop Zone & PAYG Bottom Row */
+        .attachments-section {
+            margin: 10px 0 12px;
+        }
+        .attachments-dropzone {
+            border: 1.5px dashed var(--border-strong);
+            background: var(--surface-subtle);
+            border-radius: 10px;
+            padding: 9px 12px;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .attachments-dropzone.is-dragover {
+            border-color: var(--nature-green);
+            background: var(--ok-bg);
+        }
+        .attachments-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .file-picker-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 8px;
+            padding: 6px 11px;
+            min-height: 36px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            cursor: pointer;
+            transition: border-color 0.15s ease, background-color 0.15s ease;
+        }
+        .file-picker-btn:hover {
+            border-color: var(--nature-green);
+            background: var(--ok-bg);
+        }
+        .file-picker-btn input[type="file"] {
+            display: none;
+        }
+        .dropzone-hint {
+            font-size: 0.77rem;
+            color: var(--text-muted);
+        }
+        .queued-files-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 8px;
+        }
+        .queued-file-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid var(--ok-border);
+            border-radius: 999px;
+            padding: 4px 8px 4px 10px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--tuxedo-black);
+            max-width: 100%;
+        }
+        .queued-file-name {
+            max-width: 190px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .queued-file-size {
+            font-size: 0.71rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+        .queued-file-remove {
+            background: transparent;
+            border: none;
+            color: var(--danger);
+            font-weight: 800;
+            font-size: 0.92rem;
+            line-height: 1;
+            padding: 2px 4px;
+            cursor: pointer;
+            border-radius: 999px;
+        }
+        .queued-file-remove:hover {
+            background: var(--danger-bg);
+        }
+        .history-attachments {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-top: 7px;
+        }
+        .history-att-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffffff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 4px 8px;
+            font-size: 0.77rem;
+            font-weight: 700;
+        }
+        .history-att-chip a {
+            color: var(--nature-green);
+            text-decoration: none;
+        }
+        .history-att-chip a:hover {
+            text-decoration: underline;
+        }
+        .history-att-dl {
+            color: var(--wood) !important;
+            border-left: 1px solid var(--border);
+            padding-left: 6px;
+        }
         .bottom-controls-row {
             display: flex;
             align-items: center;
             justify-content: space-between;
             gap: 10px;
             flex-wrap: wrap;
-            margin: 12px 0 14px;
-        }
-        .file-picker-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 7px;
-            background: var(--surface-subtle);
-            border: 1.5px dashed var(--border-strong);
-            border-radius: 10px;
-            padding: 8px 12px;
-            min-height: 42px;
-            font-size: 0.82rem;
-            font-weight: 700;
-            color: var(--tuxedo-black);
-            cursor: pointer;
-            max-width: 100%;
-            transition: border-color 0.15s ease, background-color 0.15s ease;
-        }
-        .file-picker-pill:hover {
-            border-color: var(--nature-green);
-            background: #eef5ef;
-        }
-        .file-picker-pill input[type="file"] {
-            display: none;
-        }
-        .file-name-text {
-            max-width: 210px;
-            overflow: hidden;
-            text-overflow: ellipsis;
-            white-space: nowrap;
+            margin: 10px 0 12px;
         }
         .payg-pill {
             display: inline-flex;
@@ -508,14 +599,25 @@
                     </div>
                 </div>
 
-                <!-- Attachment + Smart PAYG Controls -->
-                <div class="bottom-controls-row">
-                    <label id="filePickerLabel" class="file-picker-pill">
-                        <span>📎</span>
-                        <span id="filePickerText" class="file-name-text">Attach File (Sheet music / audio)</span>
-                        <input type="file" id="fileInput" onchange="updateFilePickerLabel()">
-                    </label>
+                <!-- Multi-PDF Attachment Drop Zone (Present lessons only) -->
+                <div id="attachmentsSection" class="attachments-section">
+                    <div id="attachmentsDropzone" class="attachments-dropzone"
+                         ondragover="handleDragOver(event)"
+                         ondragleave="handleDragLeave(event)"
+                         ondrop="handleFileDrop(event)">
+                        <div class="attachments-bar">
+                            <label class="file-picker-btn">
+                                <span>📎 Add PDFs / Scans</span>
+                                <input type="file" id="fileInput" multiple accept=".pdf,image/*,audio/*" onchange="handleFileSelect(event)">
+                            </label>
+                            <span class="dropzone-hint">Select multiple files or drag &amp; drop from your scanner folder</span>
+                        </div>
+                        <div id="queuedFilesList" class="queued-files-list" style="display: none;"></div>
+                    </div>
+                </div>
 
+                <!-- Smart PAYG Control -->
+                <div class="bottom-controls-row">
                     <label class="payg-pill" id="paygContainer">
                         <input type="checkbox" id="isPaygCheckbox">
                         <span>Flag as PAYG</span>
@@ -608,7 +710,6 @@
         emailjs.init({ publicKey: EMAILJS_PUBLIC_KEY });
 
         const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxGCdZUEIaR3lYQTeHjJJYidHkuDIfP_RPcS2xmwtbuOSTcoyhFc1cIoqlOZl7xnAAwZA/exec';
-        const GEMINI_MODEL = 'gemini-4-hydrogen';
         const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
         const SHORT_DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
@@ -620,11 +721,16 @@
         let currentPupilLessons = [];
         let currentBalanceData = null;
         let suggestedSlotMatch = null;
-        let cachedGeminiApiKey = null;
         let cachedEmailIdentity = null;
         let latestGeneratedNote = '';
         let attendanceMode = 'present';
         let editingLesson = null;
+        let queuedFiles = [];
+
+        function getFunctionsBaseUrl() {
+            const rawUrl = window.supabaseClient?.supabaseUrl || '';
+            return `${rawUrl.replace(/\/+$/, '')}/functions/v1`;
+        }
 
         function notify(msg, type = 'info') {
             if (window.StudioUI?.showToast) {
@@ -656,11 +762,123 @@
             return String(lesson.payg_status || '').toLowerCase() === 'requested' || Boolean(lesson.payg_id);
         }
 
-        function updateFilePickerLabel() {
-            const file = document.getElementById('fileInput').files[0];
-            document.getElementById('filePickerText').textContent = file
-                ? file.name
-                : 'Attach File (Sheet music / audio)';
+        function extractDriveFileId(url) {
+            if (!url) return null;
+            const m1 = String(url).match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (m1) return m1[1];
+            const m2 = String(url).match(/[?&]id=([a-zA-Z0-9_-]+)/);
+            return m2 ? m2[1] : null;
+        }
+
+        function buildDriveDownloadUrl(url) {
+            const id = extractDriveFileId(url);
+            return id ? `https://drive.google.com/uc?export=download&id=${encodeURIComponent(id)}` : url;
+        }
+
+        function getLessonAttachments(lesson) {
+            const list = Array.isArray(lesson?.attachments) ? lesson.attachments.filter(a => a && a.url) : [];
+            if (list.length > 0) {
+                return list.map((a, idx) => ({
+                    name: a.name || `Attachment ${idx + 1}`,
+                    url: a.url,
+                    download_url: a.download_url || buildDriveDownloadUrl(a.url)
+                }));
+            }
+            if (lesson?.file_upload) {
+                return [{
+                    name: 'Attachment',
+                    url: lesson.file_upload,
+                    download_url: buildDriveDownloadUrl(lesson.file_upload)
+                }];
+            }
+            return [];
+        }
+
+        function formatEmailAttachmentsBlock(attachments) {
+            if (!attachments || attachments.length === 0) {
+                return 'None attached this week.';
+            }
+            const lines = ['Sheet Music & Attachments (ready to download and print):'];
+            attachments.forEach((att, idx) => {
+                const dl = att.download_url || buildDriveDownloadUrl(att.url);
+                lines.push(`${idx + 1}. ${att.name}`);
+                lines.push(`   Download to print: ${dl}`);
+                if (att.url && att.url !== dl) {
+                    lines.push(`   View online: ${att.url}`);
+                }
+            });
+            return lines.join('\n');
+        }
+
+        function formatFileSize(bytes) {
+            if (!bytes || bytes < 1024) return `${bytes || 0} B`;
+            if (bytes < 1048576) return `${Math.round(bytes / 1024)} KB`;
+            return `${(bytes / 1048576).toFixed(1)} MB`;
+        }
+
+        function addFilesToQueue(fileList) {
+            if (!fileList || fileList.length === 0) return;
+            Array.from(fileList).forEach(file => {
+                const duplicate = queuedFiles.some(f => f.name === file.name && f.size === file.size);
+                if (!duplicate) {
+                    queuedFiles.push(file);
+                }
+            });
+            renderQueuedFiles();
+        }
+
+        function handleFileSelect(event) {
+            addFilesToQueue(event.target.files);
+            event.target.value = '';
+        }
+
+        function handleDragOver(event) {
+            event.preventDefault();
+            document.getElementById('attachmentsDropzone').classList.add('is-dragover');
+        }
+
+        function handleDragLeave(event) {
+            event.preventDefault();
+            document.getElementById('attachmentsDropzone').classList.remove('is-dragover');
+        }
+
+        function handleFileDrop(event) {
+            event.preventDefault();
+            document.getElementById('attachmentsDropzone').classList.remove('is-dragover');
+            if (event.dataTransfer?.files?.length) {
+                addFilesToQueue(event.dataTransfer.files);
+            }
+        }
+
+        function removeQueuedFile(idx) {
+            queuedFiles.splice(idx, 1);
+            renderQueuedFiles();
+        }
+
+        function clearQueuedFiles() {
+            queuedFiles = [];
+            const input = document.getElementById('fileInput');
+            if (input) input.value = '';
+            renderQueuedFiles();
+        }
+
+        function renderQueuedFiles() {
+            const listEl = document.getElementById('queuedFilesList');
+            if (!listEl) return;
+            if (queuedFiles.length === 0) {
+                listEl.style.display = 'none';
+                listEl.innerHTML = '';
+                return;
+            }
+            listEl.style.display = 'flex';
+            listEl.innerHTML = queuedFiles.map((file, idx) => `
+                <span class="queued-file-chip">
+                    <span>📄</span>
+                    <span class="queued-file-name" title="${escapeHtml(file.name)}">${escapeHtml(file.name)}</span>
+                    <span class="queued-file-size">${escapeHtml(formatFileSize(file.size))}</span>
+                    <button type="button" class="queued-file-remove" aria-label="Remove ${escapeHtml(file.name)}" onclick="removeQueuedFile(${idx})">×</button>
+                </span>
+            `).join('');
         }
 
         function syncHistoryDrawerForViewport(forceCollapsed = null) {
@@ -1090,14 +1308,14 @@
 
             const presentFields = document.getElementById('presentFields');
             const cancelledFields = document.getElementById('cancelledFields');
-            const filePickerLabel = document.getElementById('filePickerLabel');
+            const attachmentsSection = document.getElementById('attachmentsSection');
             const paygContainer = document.getElementById('paygContainer');
             const isPaygCheckbox = document.getElementById('isPaygCheckbox');
 
             if (rule) {
                 const isPresent = (rule.description || '').toLowerCase().includes('present');
                 presentFields.style.display = isPresent ? 'block' : 'none';
-                filePickerLabel.style.display = isPresent ? 'inline-flex' : 'none';
+                attachmentsSection.style.display = isPresent ? 'block' : 'none';
                 cancelledFields.style.display = isPresent ? 'none' : 'block';
 
                 if (!isPresent && !document.getElementById('cancellationDate').value) {
@@ -1276,8 +1494,14 @@
                     }
                 }
 
-                const fileLinkHtml = lesson.file_upload
-                    ? `<a href="${escapeHtml(lesson.file_upload)}" target="_blank" rel="noopener" class="attachment-link">📎 View Attachment</a>`
+                const lessonAttachments = getLessonAttachments(lesson);
+                const fileLinkHtml = lessonAttachments.length > 0
+                    ? `<div class="history-attachments">${lessonAttachments.map(att => `
+                        <span class="history-att-chip">
+                            <a href="${escapeHtml(att.url)}" target="_blank" rel="noopener" title="View ${escapeHtml(att.name)}">📄 ${escapeHtml(att.name)}</a>
+                            <a href="${escapeHtml(att.download_url)}" target="_blank" rel="noopener" class="history-att-dl" title="Download ${escapeHtml(att.name)} to print">⬇ Print/Download</a>
+                        </span>
+                    `).join('')}</div>`
                     : '';
 
                 const deleteDisabledAttr = locked
@@ -1561,20 +1785,8 @@
         }
 
         /* =====================================================================
-           AI Next-Lesson & Unavailability Schedule Note
+           Server-Side AI Next-Lesson & Unavailability Schedule Note
            ===================================================================== */
-
-        async function getGeminiApiKey() {
-            if (cachedGeminiApiKey) return cachedGeminiApiKey;
-            const { data, error } = await window.supabaseClient
-                .from('teacher_settings')
-                .select('value')
-                .eq('key', 'gemini_api_key')
-                .single();
-            if (error || !data) throw new Error('Gemini API key not found in teacher_settings.');
-            cachedGeminiApiKey = data.value;
-            return cachedGeminiApiKey;
-        }
 
         function buildFallbackNote(pupil, nextSlot, affectingUnavailability, futureCancelled) {
             const pupilName = pupil.pupil_name || 'your';
@@ -1641,7 +1853,8 @@
             const fallbackText = buildFallbackNote(pupil, nextSlot, affectingUnavailability, futureCancelled);
 
             try {
-                const apiKey = await getGeminiApiKey();
+                const { data: { session } } = await window.supabaseClient.auth.getSession();
+                if (!session?.access_token) throw new Error('No active session');
 
                 const cancelledSummary = futureCancelled.length
                     ? futureCancelled.map(c => `${c.dateStr} (${c.details})`).join('; ')
@@ -1660,35 +1873,30 @@
                     ? `${nextSlot.start.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'short' })} at ${nextSlot.start.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
                     : 'Not scheduled (normal day/time not set or no slots before 1st August)';
 
-                const prompt = [
-                    'Write a brief, friendly 1–2 sentence closing note for a music lesson email.',
-                    'Carefully check the future-dated cancellations in the pupil\'s lesson record so you NEVER tell the pupil they have a lesson on a date that has already been cancelled.',
-                    'Mention any future-dated cancellations and any unavailable periods over the next month affecting this pupil\'s lesson time (or briefly confirm normal lessons continue if none affect their slot), and state when the next actual lesson will be.',
-                    'Do not include a greeting or sign-off, and use UK date formatting.',
-                    `Pupil: ${pupil.pupil_name}`,
-                    `Normal lesson slot: ${pupil.lesson_day !== null && pupil.lesson_day !== undefined ? DAY_NAMES[Number(pupil.lesson_day)] : 'Not set'} at ${pupil.lesson_time ? String(pupil.lesson_time).slice(0, 5) : 'Not set'}`,
-                    `Today: ${now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}`,
-                    `Future-dated cancellations on this pupil's lesson record: ${cancelledSummary}`,
-                    `Unavailable periods affecting this pupil's lesson slot in the next month: ${unavailSummary}`,
-                    `Next actual lesson: ${nextLessonSummary}`
-                ].join('\n');
+                const normalSlot = `${pupil.lesson_day !== null && pupil.lesson_day !== undefined ? DAY_NAMES[Number(pupil.lesson_day)] : 'Not set'} at ${pupil.lesson_time ? String(pupil.lesson_time).slice(0, 5) : 'Not set'}`;
+                const todayStr = now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 
-                const response = await fetch(
-                    `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(apiKey)}`,
-                    {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            contents: [{ parts: [{ text: prompt }] }]
-                        })
-                    }
-                );
+                const response = await fetch(`${getFunctionsBaseUrl()}/generate-lesson-note`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${session.access_token}`
+                    },
+                    body: JSON.stringify({
+                        pupil_name: pupil.pupil_name,
+                        normal_slot: normalSlot,
+                        today_str: todayStr,
+                        cancelled_summary: cancelledSummary,
+                        unavail_summary: unavailSummary,
+                        next_lesson_summary: nextLessonSummary
+                    })
+                });
 
                 const data = await response.json();
-                const aiText = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+                const aiText = response.ok ? data?.note?.trim() : null;
                 latestGeneratedNote = aiText || fallbackText;
             } catch (err) {
-                console.warn('Gemini note fallback used:', err);
+                console.warn('Server AI note fallback used:', err);
                 latestGeneratedNote = fallbackText;
             }
 
@@ -1717,6 +1925,7 @@
                 renderTopStatusPills(null, null);
                 currentPupilLessons = [];
                 currentBalanceData = null;
+                clearQueuedFiles();
                 return;
             }
 
@@ -1744,13 +1953,36 @@
                 document.getElementById('comments').value = '';
                 document.getElementById('feedback').value = '';
                 document.getElementById('cancellationDetails').value = '';
-                document.getElementById('fileInput').value = '';
                 document.getElementById('isPaygCheckbox').checked = false;
-                updateFilePickerLabel();
+                clearQueuedFiles();
             } catch (error) {
                 console.error('Error loading pupil data:', error);
                 notify('Could not load student history.', 'error');
             }
+        }
+
+        async function uploadSingleFileToDrive(file) {
+            const base64Data = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result.split(',')[1]);
+                reader.onerror = error => reject(error);
+                reader.readAsDataURL(file);
+            });
+            const response = await fetch(GOOGLE_SCRIPT_URL, {
+                method: 'POST',
+                body: JSON.stringify({
+                    filename: `${Date.now()}_${file.name}`,
+                    mimeType: file.type || 'application/pdf',
+                    base64: base64Data
+                })
+            });
+            const result = await response.json();
+            if (result.error) throw new Error(result.error);
+            return {
+                name: file.name,
+                url: result.url,
+                download_url: buildDriveDownloadUrl(result.url)
+            };
         }
 
         async function saveLesson() {
@@ -1770,30 +2002,15 @@
             saveBtn.textContent = 'Preparing...';
 
             const selectedPupil = pupils.find(p => p.pupil_id == pupilId);
-            const fileInput = document.getElementById('fileInput');
-            const file = fileInput.files[0];
-            let fileUrl = null;
+            const uploadedAttachments = [];
 
             try {
-                if (file && isPresent) {
-                    saveBtn.textContent = 'Uploading to Drive...';
-                    const base64Data = await new Promise((resolve, reject) => {
-                        const reader = new FileReader();
-                        reader.onload = () => resolve(reader.result.split(',')[1]);
-                        reader.onerror = error => reject(error);
-                        reader.readAsDataURL(file);
-                    });
-                    const response = await fetch(GOOGLE_SCRIPT_URL, {
-                        method: 'POST',
-                        body: JSON.stringify({
-                            filename: `${Date.now()}_${file.name}`,
-                            mimeType: file.type,
-                            base64: base64Data
-                        })
-                    });
-                    const result = await response.json();
-                    if (result.error) throw new Error(result.error);
-                    fileUrl = result.url;
+                if (isPresent && queuedFiles.length > 0) {
+                    for (let i = 0; i < queuedFiles.length; i++) {
+                        saveBtn.textContent = `Uploading file ${i + 1} of ${queuedFiles.length}...`;
+                        const uploaded = await uploadSingleFileToDrive(queuedFiles[i]);
+                        uploadedAttachments.push(uploaded);
+                    }
                 }
 
                 saveBtn.textContent = 'Saving Lesson...';
@@ -1813,10 +2030,12 @@
                 if (isPresent) {
                     newLesson.comments = document.getElementById('comments').value;
                     newLesson.feedback = document.getElementById('feedback').value;
-                    newLesson.file_upload = fileUrl;
+                    newLesson.attachments = uploadedAttachments;
+                    newLesson.file_upload = uploadedAttachments[0]?.url || null;
                 } else {
                     newLesson.cancellation_date = document.getElementById('cancellationDate').value;
                     newLesson.cancellation_details = document.getElementById('cancellationDetails').value;
+                    newLesson.attachments = [];
                 }
 
                 const { data: insertedData, error: dbError } = await window.supabaseClient
@@ -1841,10 +2060,13 @@
                     ? (newLesson.feedback || '').trim()
                     : (newLesson.cancellation_details ? newLesson.cancellation_details.trim() : '');
 
-                if (!baseContent && fileUrl) {
-                    baseContent = "Please find the attached file for today's lesson.";
+                if (!baseContent && uploadedAttachments.length > 0) {
+                    baseContent = uploadedAttachments.length === 1
+                        ? "Please find the sheet music / file for today's lesson linked below (ready to download and print)."
+                        : `Please find ${uploadedAttachments.length} sheet music files from today's lesson linked below (ready to download and print).`;
                 }
                 const hasBaseContent = baseContent !== '';
+                const formattedAttachmentsText = formatEmailAttachmentsBlock(uploadedAttachments);
 
                 let customerEmail = null;
                 let customerName = null;
@@ -1870,7 +2092,7 @@
                             to_email: pupilEmail,
                             to_name: selectedPupil.pupil_name,
                             feedback: baseContent,
-                            file_link: fileUrl || 'No file attached.'
+                            file_link: formattedAttachmentsText
                         });
                     }
                 }
@@ -1881,15 +2103,15 @@
                     const paygExplanation = `Account Note: As I now expect that ${selectedPupil.pupil_name} will ${contextVerb} more lessons than your payment plan covers, a one-off payment for this lesson of ${formattedFee} will be automatically requested via your GoCardless Direct Debit shortly. You will receive a standard confirmation email from GoCardless once the payment is initiated.`;
 
                     if (customerEmail) {
-                        const finalCustomerContent = hasBaseContent ? `${baseContent}\n\n${paygExplanation}` : paygExplanation;
+                        const finalCustomerContent = hasBaseContent ? `${baseContent}\n\n---\n${paygExplanation}` : paygExplanation;
                         emailsToSend.push({
                             to_email: customerEmail,
                             to_name: customerName,
                             feedback: finalCustomerContent,
-                            file_link: fileUrl || 'No file attached.'
+                            file_link: formattedAttachmentsText
                         });
                     } else if (pupilEmail && !sameEmail) {
-                        const finalContent = hasBaseContent ? `${baseContent}\n\n${paygExplanation}` : paygExplanation;
+                        const finalContent = hasBaseContent ? `${baseContent}\n\n---\n${paygExplanation}` : paygExplanation;
                         const existingIdx = emailsToSend.findIndex(e => e.to_email === pupilEmail);
                         if (existingIdx > -1) {
                             emailsToSend[existingIdx].feedback = finalContent;
@@ -1898,7 +2120,7 @@
                                 to_email: pupilEmail,
                                 to_name: selectedPupil.pupil_name,
                                 feedback: finalContent,
-                                file_link: fileUrl || 'No file attached.'
+                                file_link: formattedAttachmentsText
                             });
                         }
                     }
@@ -1924,8 +2146,7 @@
                     notify(`Lesson saved${paygMessage}.`, 'success');
                 }
 
-                fileInput.value = '';
-                updateFilePickerLabel();
+                clearQueuedFiles();
                 document.getElementById('isPaygCheckbox').checked = false;
                 document.getElementById('pupilSelect').value = '';
                 document.getElementById('teachWorkspace').style.display = 'none';

@@ -101,7 +101,7 @@ Never commit secret values to this public repository.
 | `SUPABASE_URL` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase project REST URL (`https://rjlldqbqkmbgluoafapz.supabase.co`). |
 | `SUPABASE_KEY` | GitHub Actions Repository Secret | `schedule.yml` → `sync_payments.py` | Supabase **service-role** key (bypasses RLS for unattended nightly batch sync). |
 | `SUPABASE_SERVICE_ROLE_KEY` | Supabase Edge Function Env (Auto) | `admin-create-teacher`, `admin-manage-teacher` | Built-in Edge Function env var used for admin teacher provisioning, deactivation, and password resets. |
-| `gemini_api_key` | `public.teacher_settings` (per teacher) | `logger.html` | Authenticates browser calls to Gemini for next-lesson closing note generation. |
+| `GEMINI_API_KEY` (or server-side `gemini_api_key`) | Supabase Edge Function Secret (fallback: `teacher_settings` read server-side) | `generate-lesson-note` Edge Function | Server-side Gemini key used to draft next-lesson closing notes for all active teachers without exposing any key to the browser. |
 | `calendar_api_secret` | `public.teacher_settings` (per teacher) | `schedule.html` | Optional shared secret enabling two-way sync with the `thepricestudio@` Calendar Bridge Apps Script. |
 | `google_calendar_id` | `public.teacher_settings` (per teacher) | `schedule.html` | Optional private secondary calendar ID (`c_...@group.calendar.google.com`) used for per-teacher sync and `.vcf` phone contact download. |
 | `supabaseKey` (Publishable) | `js/supabase-config.js` | Browser pages | Public Supabase publishable key; safe in client code because all tables enforce RLS. |

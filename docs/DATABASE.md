@@ -136,7 +136,8 @@ Lesson diary containing every delivered, missed, or cancelled lesson and PAYG bi
 | `duration` | `smallint` | Yes | `30` | Lesson duration in minutes. |
 | `comments` | `text` | Yes | `NULL` | Private teacher notes (never emailed). |
 | `feedback` | `text` | Yes | `NULL` | Customer-facing lesson notes emailed via EmailJS. |
-| `file_upload` | `text` | Yes | `NULL` | Shareable Google Drive attachment URL. |
+| `file_upload` | `text` | Yes | `NULL` | Legacy single Google Drive attachment URL (still populated with the first attachment's URL for compatibility). |
+| `attachments` | `jsonb` | No | `'[]'::jsonb` | Array of `{ name, url, download_url }` objects for multi-PDF lesson attachments (`CHECK (jsonb_typeof(attachments) = 'array')`). |
 | `cancellation_date` | `text` | Yes | `NULL` | `YYYY-MM-DD` date string for cancelled/future-cancelled lessons. |
 | `cancellation_details` | `text` | Yes | `NULL` | Reason or notes for cancellation/absence. |
 | `lesson_fee` | `numeric` | Yes | `0.00` | Computed automatically by `calculate_lesson_fee()` trigger (£). |
@@ -306,3 +307,8 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
   - `set_active` (`{ action: "set_active", teacher_id, is_active }`): Updates `public.teachers.is_active` and toggles Supabase Auth `ban_duration` (`'876000h'` vs `'none'`). Blocks an admin from deactivating their own account.
   - `send_reset` (`{ action: "send_reset", teacher_id, redirect_to }`): Triggers `auth.resetPasswordForEmail(...)` for the target teacher's email.
   - `set_temp_password` (`{ action: "set_temp_password", teacher_id }`): Replaces the target teacher's password with a cryptographically random 16-character temporary password and returns `{ ok: true, temporary_password }` once.
+
+### `generate-lesson-note`
+- **Endpoint:** `POST https://rjlldqbqkmbgluoafapz.supabase.co/functions/v1/generate-lesson-note`
+- **JWT Verification:** `verify_jwt: true` (requires `Authorization: Bearer <access_token>` from an active `public.teachers` row).
+- **Behaviour:** Resolves `GEMINI_API_KEY` from Edge Function secrets (falling back server-side to `public.teacher_settings` so no key is ever sent to the browser), calls Gemini (`gemini-4-hydrogen` by default) with structured pupil/schedule/cancellation context, and returns `{ ok: true, note }`.

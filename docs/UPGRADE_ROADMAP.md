@@ -46,12 +46,12 @@ flowchart LR
     S3 --> S4["✅ Stage 4<br/>Studio Settings &<br/>Teacher Self-Setup"]
     S4 --> S5["✅ Stage 5<br/>Billing & Branded<br/>Statements"]
     S5 --> S6["✅ Stage 6<br/>Unified Schedule &<br/>Native Availability"]
-    S6 --> HERE(["📍 CURRENT POSITION"])
-    HERE --> S7["⬜ Stage 7<br/>File Storage, Server AI<br/>& Email"]
-    S7 --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
+    S6 --> S7["✅ Stage 7<br/>Multi-PDF Attachments,<br/>Server AI & Email"]
+    S7 --> HERE(["📍 CURRENT POSITION"])
+    HERE --> S8["⬜ Stage 8<br/>BACS/Cash & Per-Teacher<br/>GoCardless"]
 ```
 
-The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–6** (all UI modernisation + teacher self-setup + unified Schedule & native/optional Google Calendar sync) are now complete; **Stage 7** (Independent File Storage, Server-Side AI Notes & Email) is next.
+The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% complete** after Phases 1–3. **Stages 1–7** are now complete; only **Stage 8** (BACS / Cash Payments & Per-Teacher GoCardless) remains.
 
 ### 2.1 Mapping from the old roadmaps
 
@@ -64,7 +64,7 @@ The Multi-Teacher roadmap put the multi-teacher work at roughly **55–60% compl
 | Stage 4 ✅ | UI-5 *(⚙️ Studio part)* | 4.1, 4.2 *(Change Password, admin deactivate/reset)* |
 | Stage 5 ✅ | UI-5 *(Billing/Statement part)* | 4.3 *(studio name on statements)* |
 | Stage 6 ✅ | UI-4 | Phase 5 |
-| Stage 7 | — | Phase 6 |
+| Stage 7 ✅ | — | Phase 6 |
 | Stage 8 | — | Phase 7 |
 
 > [!NOTE]
@@ -267,18 +267,23 @@ Lets a newly created independent teacher set up their business and manage their 
 
 ---
 
-### ⬜ Stage 7 — Independent File Storage, Server-Side AI Notes & Email *(Next Up)*
-*Old: Phase 6*
+### ✅ Stage 7 — Multi-PDF Attachments, Server-Side AI Notes & Email *(Completed)*
+*Old: Phase 6 (revised after teacher attachment interview)*
 
-Removes the remaining links to the founder's personal Google Drive and browser-exposed API keys.
+Keeps `thepricestudio@gmail.com` as the dedicated studio tool account (15 GB free Google Drive storage), upgrades the attachment workflow for multiple printable sheet-music PDFs, and removes browser-exposed AI API keys.
 
-- [ ] **7.1 Lesson attachments in Supabase Storage:** a `lesson-attachments` bucket with path-based RLS (`<teacher_id>/<lesson_or_timestamp>_<filename>`), replacing the hardcoded Google Drive upload Apps Script in `logger.html` while keeping existing Google Drive links working.
-- [ ] **7.2 Server-side Gemini note helper:** move the Gemini `generateContent` call in `logger.html` behind an authenticated Edge Function (`generate-lesson-note`) using one server-side `GEMINI_API_KEY`. Every teacher gets AI next-lesson notes with no API key exposed in the browser.
-- [ ] **7.3 Transactional email review:** keep EmailJS (per-teacher `from_name` and `reply_to`) for now; move to an Edge Function backed by Resend/Postmark with a verified studio domain once multi-teacher email volume needs higher quotas and better deliverability.
+- [x] **7.1 Multi-PDF lesson attachments on `thepricestudio@` Google Drive:**
+  - Added `public.lessons.attachments jsonb NOT NULL DEFAULT '[]'::jsonb` (`CHECK (jsonb_typeof(attachments) = 'array')`) storing `[{ name, url, download_url }]` per lesson (keeping legacy `lessons.file_upload` links working untouched).
+  - Upgraded the attachment UI in `logger.html`:
+    - **Multi-select & queue:** select multiple PDFs/scans at once (or add files one by one) with removable filename/size chips before saving.
+    - **Drag & drop:** drag multiple PDFs straight from a printer's scan folder onto the Teach form.
+    - **Direct download-for-printing links:** displays every attached PDF by filename with `View` and `⬇ Print/Download` (`uc?export=download`) chips in Previous Lessons and formats clean numbered download links in the lesson recap email.
+- [x] **7.2 Server-side Gemini note helper:** moved the Gemini `generateContent` call in `logger.html` behind an authenticated Edge Function (`generate-lesson-note`) using a server-side Gemini key. Every active teacher gets AI next-lesson notes on day 1 with no API key exposed in the browser.
+- [x] **7.3 Transactional email review:** kept EmailJS (per-teacher `from_name` and `reply_to` via `thepricestudio@`) with cleaner attachment formatting and separated PAYG notices; move to Resend/Postmark later only if multi-teacher email volume approaches the 200/month free tier.
 
 ---
 
-### ⬜ Stage 8 — BACS / Cash Payments & Per-Teacher GoCardless
+### ⬜ Stage 8 — BACS / Cash Payments & Per-Teacher GoCardless *(Next Up)*
 *Old: Phase 7*
 
 Lets every teacher track balances accurately whether they collect via GoCardless, manual BACS/Cash, or both.

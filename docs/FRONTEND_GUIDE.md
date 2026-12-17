@@ -87,14 +87,15 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
 - **Right Column — Today's Lesson Form:**
   - **Segmented Attendance Toggle:** `✓ Present` | `✕ Cancelled / Missed` backed by `attendance_rules` (with a Cancellation/Absence Type selector showing `Billable` vs `No charge` when cancelled/missed).
   - **Compact Metadata Row:** `Date & Time`, `Location`, and `Duration (mins)` on one row.
-  - **Inline AI Schedule Note:** Computes future-dated cancellations, overlapping `unavailable_periods` in the next 30 days, and the next unblocked lesson date/time; drafts a 1–2 sentence UK-formatted note via Gemini (`GEMINI_MODEL = 'gemini-4-hydrogen'` with deterministic `buildFallbackNote()` fallback) with 1-tap **`+ Insert into Feedback`** and **`↻`** regenerate buttons.
-  - **Attachment & Smart PAYG Controls:** Styled file-picker pill plus a **Flag as PAYG** pill (shown only when `attendance_rules.bill === true`) displaying a non-intrusive nudge badge (`Plan Full (X/Y)` or `No Annual Plan`) without auto-checking.
+  - **Inline AI Schedule Note:** Computes future-dated cancellations (checking scheduled `created_at` first), overlapping `unavailable_periods` in the next 30 days, and the next unblocked lesson date/time; calls the authenticated server-side **`generate-lesson-note`** Supabase Edge Function (with deterministic `buildFallbackNote()` fallback) so every teacher gets AI notes with no API key exposed in the browser. Includes 1-tap **`+ Insert into Feedback`** and **`↻`** regenerate buttons.
+  - **Multi-PDF Attachments & Smart PAYG Controls:** Drag-and-drop attachment drop zone supporting multiple PDFs/scans (`<input type="file" multiple>`) with removable filename/size chips, plus a **Flag as PAYG** pill (shown only when `attendance_rules.bill === true`) displaying a non-intrusive nudge badge (`Plan Full (X/Y)` or `No Annual Plan`) without auto-checking.
 - **Save Pipeline (`saveLesson()`):**
-  1. If present and a file is selected, base64-encodes the file and `POST`s it to the Lesson File Upload Google Apps Script web app to obtain a Drive `file_upload` URL.
+  1. If present and one or more files are queued, uploads each file sequentially to the `thepricestudio@` Google Drive Apps Script web app, recording `{ name, url, download_url }` (with direct `uc?export=download` printable PDF links) in `lessons.attachments` and the first URL in `lessons.file_upload`.
   2. Inserts the row into `public.lessons` (where Postgres trigger `calculate_lesson_fee()` computes and returns `lesson_fee`).
   3. Dispatches emails through EmailJS (`@emailjs/browser@4`) with `from_name = studio_name` and `reply_to = reply_to_email` inside a dedicated `try/catch` so a saved lesson whose email fails surfaces a persistent warning toast (`'warn'`).
-     - Sends lesson feedback/attachment link to `pupil.email` when present and content/file exists.
-     - When `payg = true`, appends an `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
+     - Formats all attached PDFs cleanly with filenames, **Download to print** links, and **View online** links.
+     - Sends lesson feedback/attachments to `pupil.email` when present and content/files exist.
+     - When `payg = true`, appends a visually separated `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
 
 ### 2.4 `billing.html` — Billing Dashboard
 - **Purpose:** Studio-wide overview of customer balances and GoCardless linkage health (`data-active-tab="billing" data-full-bleed="true"`).
