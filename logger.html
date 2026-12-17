@@ -1738,11 +1738,12 @@
 
                 if (error) throw error;
 
-                // Keep local academicYearLessons in sync for plan count pill
+                // Keep local academicYearLessons in sync for plan count pill (exclude fixed-cost sessions)
                 const { academicStart } = getAcademicYearBounds(new Date());
                 const inAcademicYear = new Date(updated.created_at) >= academicStart;
+                const isFixedCost = updated.custom_fee !== null && updated.custom_fee !== undefined;
                 const existingIdx = academicYearLessons.findIndex(l => Number(l.id) === Number(updated.id));
-                if (inAcademicYear) {
+                if (inAcademicYear && !isFixedCost) {
                     const summaryRow = {
                         id: updated.id,
                         pupil_id: updated.pupil_id,
