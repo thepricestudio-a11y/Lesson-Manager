@@ -9,10 +9,12 @@
     <link rel="stylesheet" href="css/studio.css">
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
     <script src="js/supabase-config.js"></script>
     <script src="js/bouncer.js"></script>
     <script src="js/nav.js"></script>
     <script src="js/theme.js"></script>
+    <script src="js/fixed-cost-modal.js"></script>
 
     <style>
         .billing-shell {
@@ -287,7 +289,10 @@
                     <h1 class="card-title">Customer Balances</h1>
                     <p class="card-subtitle">Ordered from highest balance owed to highest credit</p>
                 </div>
-                <button type="button" class="btn btn-primary btn-sm" onclick="openRecordPaymentModal()">+ Record BACS / Cash Payment</button>
+                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="openFixedCostModal()">+ Fixed-Cost Session</button>
+                    <button type="button" class="btn btn-primary btn-sm" onclick="openRecordPaymentModal()">+ Record BACS / Cash Payment</button>
+                </div>
             </div>
 
             <div class="billing-toolbar">
@@ -427,6 +432,14 @@
                 const focusTarget = preselectedCustomerId ? document.getElementById('manualPayAmount') : document.getElementById('manualPayCustomer');
                 focusTarget?.focus();
             }, 30);
+        }
+
+        function openFixedCostModal() {
+            window.StudioFixedCost?.open({
+                customers: allCustomersList,
+                isGoCardlessConnected,
+                onSaved: loadBalances
+            });
         }
 
         function closeRecordPaymentModal() {

@@ -140,7 +140,9 @@ Lesson diary containing every delivered, missed, or cancelled lesson and PAYG bi
 | `attachments` | `jsonb` | No | `'[]'::jsonb` | Array of `{ name, url, download_url }` objects for multi-PDF lesson attachments (`CHECK (jsonb_typeof(attachments) = 'array')`). |
 | `cancellation_date` | `text` | Yes | `NULL` | `YYYY-MM-DD` date string for cancelled/future-cancelled lessons. |
 | `cancellation_details` | `text` | Yes | `NULL` | Reason or notes for cancellation/absence. |
-| `lesson_fee` | `numeric` | Yes | `0.00` | Computed automatically by `calculate_lesson_fee()` trigger (£). |
+| `lesson_fee` | `numeric` | Yes | `0.00` | Computed automatically by `calculate_lesson_fee()` trigger (£), or set to `ROUND(custom_fee, 2)` when `custom_fee IS NOT NULL`. |
+| `custom_fee` | `numeric` | Yes | `NULL` | Optional fixed-cost session fee override (e.g. Exam Accompaniment; `CHECK (custom_fee IS NULL OR custom_fee >= 0)`). Excluded from annual payment-plan lesson counts. |
+| `charge_description` | `text` | Yes | `NULL` | Optional fixed-cost session label shown on statements, lesson history, and GoCardless PAYG descriptions (e.g. `Exam Accompaniment`). |
 | `payg` | `boolean` | Yes | `false` | If `true`, queued for nightly GoCardless one-off charge. |
 | `payg_status` | `varchar` | Yes | `NULL` | `NULL` (unprocessed), `'Requested'`, or `'Error: ...'`. |
 | `payg_id` | `varchar` | Yes | `NULL` | GoCardless payment ID (`PM...`) created by `sync_payments.py`. |

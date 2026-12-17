@@ -1025,6 +1025,7 @@
                     window.supabaseClient
                         .from('lessons')
                         .select('pupil_id, created_at, attendance')
+                        .is('custom_fee', null)
                         .gte('created_at', academicStart.toISOString()),
                     window.supabaseClient
                         .from('unavailable_periods')
