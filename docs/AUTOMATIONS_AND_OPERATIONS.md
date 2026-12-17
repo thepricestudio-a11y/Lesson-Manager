@@ -21,34 +21,41 @@ This document covers all scheduled workflows, third-party bridges, Google Drive 
 
 Triggered by `.github/workflows/schedule.yml` daily at `02:00 UTC` (or manually via the **Actions → Sync GoCardless Payments → Run workflow** button).
 
-### Step-by-Step Execution
-1. **Teacher Resolution:** Looks up the active `public.teachers.id` matching `TEACHER_EMAIL` (optional env var; defaults to the primary studio owner email). Raises `RuntimeError` if no active teacher matches.
+### Step-by-Step Execution (Multi-Teacher)
+1. **Teacher Job Discovery (`collect_sync_jobs`):**
+   - Queries all active teachers (`public.teachers.is_active = true`) and all rows in `public.teacher_integrations` where `provider = 'gocardless'`.
+   - Builds one sync job per connected active teacher using that teacher's own stored `access_token` and `environment` (`live` or `sandbox`).
+   - **Automatic Legacy Fallback:** If `GOCARDLESS_TOKEN` is set in GitHub Actions secrets and the primary studio owner (`TEACHER_EMAIL`, defaulting to `thepricestudio@gmail.com`) does not yet have a row in `teacher_integrations`, automatically runs a sync job for them using `GOCARDLESS_TOKEN` so existing Direct Debit syncs continue uninterrupted.
+   - Each teacher runs inside an isolated `try / except`: if one teacher's token is revoked or errors, the error is recorded on their `teacher_integrations` row (`last_sync_status = 'error'`, `last_sync_error`) and all other teachers still complete normally.
 2. **Step 1 — Sync Customers:**
-   - Fetches all customers from GoCardless (`live` environment) and all Supabase `customers` for `TEACHER_ID`.
-   - Skips any addresses in `ignored_emails`.
+   - Fetches all customers from the teacher's GoCardless account and all Supabase `customers` for that `teacher_id`.
    - Matches each GoCardless customer to an existing Supabase customer in priority order:
      1. Exact `gocardless_id` match
      2. Case-insensitive `email` match
      3. Unambiguous case-insensitive `given_name + family_name` match (only for Supabase customers without a `gocardless_id` whose full name appears once)
-   - Upserts `gocardless_id` (and `phone_number` / `company_name` if present in GoCardless) onto matched Supabase rows.
-   - `AUTO_INSERT_NEW_CUSTOMERS` is set to `False` by default: unmatched GoCardless customers are logged as warnings rather than auto-created, because studio onboarding begins in `onboarding.html`.
+   - Upserts `gocardless_id` (and `phone_number` / `company_name` if present) onto matched Supabase rows. `AUTO_INSERT_NEW_CUSTOMERS` is `False` by default.
 3. **Step 2 — Sync Mandates:**
-   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts matched mandates into `public.mandates`. Mandates whose customer does not exist in `public.customers` are skipped so deleted or unmatched GoCardless accounts do not create orphaned mandates.
+   - Fetches all GoCardless mandates, maps `m.links.customer` (`CU...`) to the Supabase `customers.id` UUID, and upserts matched mandates into `public.mandates`.
 4. **Step 3 — Sync Payments:**
    - Fetches GoCardless payments with `charge_date[gte] = '2026-08-01'`.
-   - Skips any payment whose mandate was not synced in Step 2, converts minor units (pence) to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`), and upserts into `public.payments`.
+   - Skips any payment whose mandate was not synced in Step 2, converts pence to decimal GBP (`amount / 100.0`, `amount_refunded / 100.0`), and upserts into `public.payments` with `payment_method = 'gocardless'` and `customer_id = <uuid>`.
+   - **Safe with Manual Payments:** Only GoCardless `PM...` IDs are upserted; manual BACS/Cash/Other rows (`MAN_...`) are never modified or deleted.
 5. **Step 4 — Nightly PAYG Sweep:**
-   - Queries `public.lessons` where `teacher_id = TEACHER_ID`, `payg = true`, and `payg_status IS NULL`.
+   - Queries `public.lessons` where `teacher_id = <id>`, `payg = true`, and `payg_status IS NULL`.
    - Resolves `pupil_id` → `customers.id` → active GoCardless mandate (`mandates.status = 'active'`).
    - If an active mandate exists and `lesson_fee > 0`:
-     - Calls `gc_client.payments.create` in `GBP` for `int(float(fee) * 100)` pence with description `"Lesson PAYG Charge"`, `metadata: {"lesson_id": str(lesson["id"])}`, and header **`Idempotency-Key: lesson-payg-<lesson_id>`** (preventing duplicate charges if a job retries).
+     - Calls `gc_client.payments.create` in `GBP` with header **`Idempotency-Key: lesson-payg-<lesson_id>`** (preventing duplicate charges on retry).
      - Updates the lesson row to `payg_status = 'Requested'` and `payg_id = <payment.id>`.
-   - Otherwise (or if GoCardless returns an API error), records diagnostic status on the lesson row:
-     - `'Error: No Customer Assigned'`
-     - `'Error: Missing mandate or zero fee'`
-     - `'Error: <truncated exception>'`
+   - Otherwise records diagnostic status (`'Error: No Customer Assigned'`, `'Error: Missing mandate or zero fee'`, or `'Error: <truncated exception>'`).
 
 > **Re-trying a failed PAYG charge:** Once the underlying issue is fixed (for example, linking the customer's GoCardless mandate), reset `payg_status` to `NULL` on that `public.lessons` row so the next nightly or manual workflow run picks it up.
+
+### GoCardless Connection Edge Function (`manage-gocardless-connection`)
+Authenticated active-teacher endpoint powering **⚙️ Studio → Studio Setup**:
+- `status`: returns connected state, masked token hint, environment, organisation name, last sync time/status, `legacy_fallback` flag, and whether one-click Partner OAuth is enabled (`oauth_available`). Never returns raw tokens.
+- `connect_token`: validates a pasted Read/Write access token live against `GET /creditors` before saving to `public.teacher_integrations`.
+- `oauth_start` / `oauth_complete`: full GoCardless Partner OAuth 2.0 flow with HMAC-SHA256 signed `state` — lights up automatically once `GOCARDLESS_CLIENT_ID` and `GOCARDLESS_CLIENT_SECRET` (plus optional `GOCARDLESS_OAUTH_ENV`) are added to Supabase Edge Function secrets.
+- `disconnect`: removes the teacher's saved row from `public.teacher_integrations` without deleting any historical payments.
 
 ---
 

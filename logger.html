@@ -726,6 +726,7 @@
         let attendanceMode = 'present';
         let editingLesson = null;
         let queuedFiles = [];
+        let isGoCardlessConnected = false;
 
         function getFunctionsBaseUrl() {
             const rawUrl = window.supabaseClient?.supabaseUrl || '';
@@ -1211,7 +1212,7 @@
                 const { academicStart, academicEnd } = getAcademicYearBounds(now);
                 const scanStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
 
-                const [pupilsRes, locsRes, rulesRes, periodsRes, yearLessonsRes] = await Promise.all([
+                const [pupilsRes, locsRes, rulesRes, periodsRes, yearLessonsRes, gcStatusRes] = await Promise.all([
                     window.supabaseClient.from('pupils').select('*').eq('is_active', true).order('pupil_name'),
                     window.supabaseClient.from('locations').select('*').order('location_name'),
                     window.supabaseClient.from('attendance_rules').select('*').order('id'),
@@ -1223,7 +1224,10 @@
                     window.supabaseClient
                         .from('lessons')
                         .select('id, pupil_id, created_at, attendance')
-                        .gte('created_at', academicStart.toISOString())
+                        .gte('created_at', academicStart.toISOString()),
+                    window.supabaseClient.functions.invoke('manage-gocardless-connection', {
+                        body: { action: 'status' }
+                    }).catch(() => ({ data: null, error: true }))
                 ]);
 
                 if (pupilsRes.error) console.error('Pupils DB Error:', pupilsRes.error);
@@ -1231,6 +1235,12 @@
                 pupils = pupilsRes.data || [];
                 locations = locsRes.data || [];
                 attendanceRules = rulesRes.data || [];
+                if (!gcStatusRes?.error && gcStatusRes?.data && typeof gcStatusRes.data.connected === 'boolean') {
+                    isGoCardlessConnected = gcStatusRes.data.connected;
+                } else {
+                    const { count } = await window.supabaseClient.from('mandates').select('id', { count: 'exact', head: true });
+                    isGoCardlessConnected = (count || 0) > 0;
+                }
                 unavailablePeriods = periodsRes.data || [];
                 academicYearLessons = yearLessonsRes.data || [];
 
@@ -1322,7 +1332,7 @@
                     document.getElementById('cancellationDate').value = new Date().toISOString().split('T')[0];
                 }
 
-                if (rule.bill === true) {
+                if (isGoCardlessConnected && rule.bill === true) {
                     paygContainer.style.display = 'inline-flex';
                 } else {
                     paygContainer.style.display = 'none';
@@ -1627,7 +1637,8 @@
 
             const paygWrap = document.getElementById('editPaygWrap');
             const paygCheckbox = document.getElementById('editPaygCheckbox');
-            if (rule && rule.bill === true) {
+            const allowPayg = isGoCardlessConnected || Boolean(editingLesson?.payg) || isLessonPaygLocked(editingLesson);
+            if (allowPayg && rule && rule.bill === true) {
                 paygWrap.style.display = 'block';
             } else {
                 paygWrap.style.display = 'none';

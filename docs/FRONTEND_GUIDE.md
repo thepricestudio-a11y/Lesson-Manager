@@ -98,18 +98,22 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
      - When `payg = true`, appends a visually separated `Account Note` stating the computed `£lesson_fee` that will be requested via GoCardless Direct Debit and sends it to `customers.email` (deduplicating automatically when parent and pupil share the same email address).
 
 ### 2.4 `billing.html` — Billing Dashboard
-- **Purpose:** Studio-wide overview of customer balances and GoCardless linkage health (`data-active-tab="billing" data-full-bleed="true"`).
+- **Purpose:** Studio-wide overview of customer balances, manual BACS/Cash payment entry, and GoCardless linkage health (`data-active-tab="billing" data-full-bleed="true"`).
 - **Behaviour:**
-  - Queries `customer_balances`, `customers`, and active `pupils` (`is_active = true`) in parallel.
+  - Queries `customer_balances`, `customers`, active `pupils` (`is_active = true`), and `manage-gocardless-connection` (`status`) in parallel.
   - Filters to active accounts (at least one active pupil or a non-zero `current_balance_owed`).
-  - Displays a 4-card KPI summary strip (**Owed to You** with count of owing accounts, **In Credit (You Owe)** with count of accounts in credit, **Overall Balance** showing the net position, and **Active Accounts** with settled count), a Missing GoCardless Profiles alert (with direct `Edit Family ↗` links to `families.html?customerId=<uuid>`), instant search, and filter tabs (`All`, `Owed`, `In Credit`, `Missing GC`).
+  - Displays a 4-card KPI summary strip (**Owed to You** with count of owing accounts, **In Credit (You Owe)** with count of accounts in credit, **Overall Balance** showing the net position, and **Active Accounts** with settled count), instant search, and filter tabs (`All`, `Owed`, `In Credit`, plus `Missing GC` when GoCardless is connected).
+  - **Record BACS / Cash Payment Modal:** Lets any teacher record a manual BACS, Cash, or Other payment (`id = 'MAN_...'`, `status = 'confirmed'`, `mandate = NULL`), immediately updating live balances and statements.
+  - **BACS-Only Clean Mode:** For teachers who have not connected GoCardless, automatically hides the **Missing GoCardless Profiles** alert card, **No GC Profile** badges, and **Missing GC** filter tab.
   - Lists active accounts ordered from highest amount owed to highest credit, with quick links to **Family** (`families.html?customerId=<uuid>`) and **View Statement** (`statement.html?customerId=<uuid>`).
 
 ### 2.5 `statement.html` — Branded Customer Statement of Account
 - **Purpose:** Print-optimised (`@media print`) chronological ledger for a single customer (`?customerId=<uuid>`), branded with the teacher's `studio_name` (`data-studio-name`).
 - **Behaviour:**
-  - Combines `customers.starting_balance` (if non-zero, rendered as `Opening Balance`), all `lessons` across the customer's `pupils` (highlighting `Missed` lessons with a badge), and all `payments` linked via `mandates` with status in `['pending_submission', 'submitted', 'confirmed', 'paid_out']` (net of `amount_refunded`, labelling `pending_submission`/`submitted` as `Payment (Pending)`).
-  - Sorts chronologically with UK dates (`en-GB`), computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green), updates `document.title` to `Statement — <Customer Name>`, and strips top navigation, emojis, and Festive decorative layers during `@media print`.
+  - Combines `customers.starting_balance` (if non-zero, rendered as `Opening Balance`), all `lessons` across the customer's `pupils` (highlighting `Missed` lessons with a badge), and all `payments` matching `customer_id = CUSTOMER_ID` with status in `['pending_submission', 'submitted', 'confirmed', 'paid_out']` (net of `amount_refunded`).
+  - Labels each payment clearly by method (`Direct Debit`, `Direct Debit (Pending)`, `Payment Received (BACS)`, `Payment Received (Cash)`, `Payment Received (Other)`) along with any optional manual reference note.
+  - Includes a **+ Record BACS / Cash** button in the top controls (pre-bound to the family) and inline **Edit** / **Delete** buttons (`.no-print`) on manual payment rows only — GoCardless Direct Debit rows remain read-only.
+  - Sorts chronologically with UK dates (`en-GB`), computes a running balance column and final summary box (`Owed` in red, `Credit` or `£0.00` in green), updates `document.title` to `Statement — <Customer Name>`, and strips top navigation, action buttons, emojis, and Festive decorative layers during `@media print`.
 
 ### 2.6 `families.html` — Unified Families Workspace (Master-Detail)
 - **Purpose:** Merges customer onboarding, family/pupil editing, sibling management, and student archiving into a single responsive two-pane workspace (`data-active-tab="families" data-full-bleed="true"`).
@@ -150,9 +154,10 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
 - **Purpose:** Self-service business configuration for independent teachers so new accounts can bill accurately with zero SQL.
 - **Behaviour:**
   - Displays a top warning banner if any active teaching location has no effective hourly billing rate yet (`£0.00` guard).
-  - **Teaching Locations (`public.locations`):** Add, rename, soft-retire (`is_active = false`), or restore venues.
-  - **Hourly Billing Rates (`public.billing_rates`):** Grouped by location showing current active rate, full effective-date history, and add/delete controls.
-  - **Attendance & Cancellation Rules (`public.attendance_rules`):** Add, rename, toggle `bill = true/false`, and soft-retire/restore rules (preserving historical lessons).
+  - **1. Teaching Locations (`public.locations`):** Add, rename, soft-retire (`is_active = false`), or restore venues.
+  - **2. Hourly Billing Rates (`public.billing_rates`):** Grouped by location showing current active rate, full effective-date history, and add/delete controls.
+  - **3. Attendance & Cancellation Rules (`public.attendance_rules`):** Add, rename, toggle `bill = true/false`, and soft-retire/restore rules (preserving historical lessons).
+  - **4. GoCardless Direct Debit (`manage-gocardless-connection`):** Optional self-service Direct Debit integration showing connection status, masked token hint, last nightly sync timestamp/result, one-click **Connect with GoCardless ↗** Partner OAuth flow (when server OAuth credentials are configured), guided Read/Write API token connection (with live verification before saving), and **Disconnect**. Teachers using BACS/Cash only can leave it disconnected.
 
 ### 2.12 `account.html` — Teacher Account (`⚙️ Studio → Account`)
 - **Purpose:** Self-service profile & password management (`data-active-tab="studio" data-full-bleed="true"`).

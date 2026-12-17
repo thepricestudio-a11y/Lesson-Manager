@@ -191,26 +191,47 @@ GoCardless Direct Debit mandates synced by `sync_payments.py`.
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
 ### 3.11 `public.payments`
-GoCardless payments synced by `sync_payments.py`.
+GoCardless Direct Debit payments synced by `sync_payments.py` (`id` like `PM...`) and manual BACS/Cash/Other payments recorded in `billing.html` / `statement.html` (`id` like `MAN_...`).
 
 | Column | Type | Nullable | Default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
-| `id` | `text` | No | — | Primary key (GoCardless payment ID, `PM...`). |
-| `created_at` | `timestamptz` | Yes | `NULL` | GoCardless creation timestamp. |
-| `charge_date` | `date` | Yes | `NULL` | Direct Debit collection date. |
-| `amount` | `numeric` | Yes | `NULL` | Gross amount in GBP (`p.amount / 100.0`). |
-| `amount_refunded` | `numeric` | Yes | `NULL` | Refunded amount in GBP (`p.amount_refunded / 100.0`). |
+| `id` | `text` | No | — | Primary key (`PM...` for GoCardless, `MAN_...` for manual entries). |
+| `created_at` | `timestamptz` | Yes | `NULL` | Creation timestamp. |
+| `charge_date` | `date` | Yes | `NULL` | Direct Debit collection date or manual payment received date. |
+| `amount` | `numeric` | Yes | `NULL` | Gross amount in GBP (£). |
+| `amount_refunded` | `numeric` | Yes | `NULL` | Refunded amount in GBP (£). |
 | `currency` | `text` | Yes | `NULL` | ISO currency code (`GBP`). |
-| `description` | `text` | Yes | `NULL` | GoCardless payment description. |
-| `status` | `text` | Yes | `NULL` | GoCardless payment status (`pending_submission`, `submitted`, `confirmed`, `paid_out`, `failed`, `cancelled`, etc.). |
+| `description` | `text` | Yes | `NULL` | GoCardless description or optional manual reference/note. |
+| `status` | `text` | Yes | `NULL` | Payment status (`pending_submission`, `submitted`, `confirmed`, `paid_out`, `failed`, `cancelled`, etc.). Manual entries use `'confirmed'`. |
+| `payment_method` | `text` | No | `'gocardless'` | `CHECK (payment_method IN ('gocardless', 'bacs', 'cash', 'other'))`. |
 | `transaction_fee` | `numeric` | Yes | `NULL` | Reserved for transaction fee tracking. |
 | `payout_date` | `text` | Yes | `NULL` | Reserved for payout date tracking. |
-| `mandate` | `text` | Yes | `NULL` | FK → `public.mandates(id)`. |
-| `customer` | `text` | Yes | `NULL` | Customer UUID stored as text by `sync_payments.py` (views/queries join via `mandates.customer`). |
+| `mandate` | `text` | Yes | `NULL` | FK → `public.mandates(id)` (`NULL` for manual BACS/Cash/Other payments). |
+| `customer_id` | `uuid` | Yes | `NULL` | Composite FK `(teacher_id, customer_id)` → `customers(teacher_id, id)`. Indexed via `idx_payments_teacher_customer_id`. |
+| `customer` | `text` | Yes | `NULL` | Legacy customer UUID text column populated alongside `customer_id`. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
-### 3.12 `public.unavailable_periods`
-"Not Teaching" blocks synced with Google Calendar via `availability.html` and the Calendar Apps Script bridge.
+### 3.12 `public.teacher_integrations` *(Server-Only)*
+Stores per-teacher third-party integration credentials (such as GoCardless access tokens) and nightly sync status. RLS is enabled with **zero** client policies and table grants are revoked from `anon` and `authenticated`; only `service_role` (Edge Functions and `sync_payments.py`) can access this table.
+
+| Column | Type | Nullable | Default | Notes |
+| :--- | :--- | :--- | :--- | :--- |
+| `id` | `uuid` | No | `gen_random_uuid()` | Primary key. |
+| `teacher_id` | `uuid` | No | — | FK → `public.teachers(id)` (`ON DELETE CASCADE`). `UNIQUE (teacher_id, provider)`. |
+| `provider` | `text` | No | — | `CHECK (provider IN ('gocardless'))`. |
+| `access_token` | `text` | No | — | GoCardless API access token (never returned to browser clients). |
+| `environment` | `text` | No | `'live'` | `'live'` or `'sandbox'`. |
+| `connection_mode` | `text` | No | `'token'` | `'token'` (API token) or `'oauth'` (GoCardless Partner Connect). |
+| `organisation_id` | `text` | Yes | `NULL` | GoCardless organisation/creditor ID. |
+| `organisation_name` | `text` | Yes | `NULL` | GoCardless organisation/creditor display name. |
+| `connected_at` | `timestamptz` | No | `now()` | Timestamp when connected. |
+| `updated_at` | `timestamptz` | No | `now()` | Last updated timestamp. |
+| `last_sync_at` | `timestamptz` | Yes | `NULL` | Timestamp of most recent `sync_payments.py` run for this teacher. |
+| `last_sync_status` | `text` | Yes | `NULL` | `'ok'` or `'error'`. |
+| `last_sync_error` | `text` | Yes | `NULL` | Error summary if the last nightly sync failed. |
+
+### 3.13 `public.unavailable_periods`
+"Not Teaching" blocks stored natively in Supabase via `schedule.html` (with optional Google Calendar sync).
 
 | Column | Type | Nullable | Default | Notes |
 | :--- | :--- | :--- | :--- | :--- |
@@ -219,7 +240,7 @@ GoCardless payments synced by `sync_payments.py`.
 | `start_at` | `timestamptz` | No | — | Inclusive interval start timestamp. |
 | `end_at` | `timestamptz` | No | — | Exclusive interval end timestamp (for all-day events, midnight after the final day). |
 | `is_all_day` | `boolean` | No | `false` | Whether the period is an all-day date range vs. specific hours. |
-| `google_event_id` | `text` | Yes | `NULL` | Corresponding Google Calendar event ID. |
+| `google_event_id` | `text` | Yes | `NULL` | Corresponding Google Calendar event ID (when optional Google sync is used). |
 | `created_at` | `timestamptz` | No | `now()` | Record creation timestamp. |
 | `teacher_id` | `uuid` | No | `current_teacher_id()` | FK → `public.teachers(id)`. |
 
@@ -235,7 +256,7 @@ Used by `billing.html` and `logger.html` to display real-time account balances.
 - **Columns:** `customer_id`, `customer_name`, `starting_balance`, `total_payments`, `total_lesson_fees`, `current_balance_owed`
 - **Calculation:**
   $$\text{current\_balance\_owed} = \text{starting\_balance} + \sum \text{lessons.lesson\_fee} - \sum (\text{payments.amount} - \text{payments.amount\_refunded})$$
-- **Included Payment Statuses:** Only payments joined through `mandates` with `status IN ('pending_submission', 'submitted', 'confirmed', 'paid_out')` reduce the balance owed (matching `VALID_PAYMENT_STATUSES` in `statement.html`).
+- **Included Payment Statuses:** All payments linked via `COALESCE(p.customer_id, m.customer)` (`LEFT JOIN mandates m`) with `status IN ('pending_submission', 'submitted', 'confirmed', 'paid_out')` reduce the balance owed — covering both GoCardless Direct Debits and manual BACS/Cash/Other payments.
 - **Sign Convention:** Positive `current_balance_owed` = customer owes money; negative = customer is in credit; `0` = settled.
 
 ---

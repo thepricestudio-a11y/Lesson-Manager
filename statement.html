@@ -199,6 +199,103 @@
                 color: #b71c1c !important;
             }
         }
+        .payment-note-sub {
+            display: block;
+            font-size: 0.79rem;
+            color: var(--text-muted);
+            margin-top: 2px;
+        }
+        .row-actions-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+        .row-action-btn {
+            background: #ffffff;
+            border: 1px solid var(--border-strong);
+            color: var(--text-dark);
+            border-radius: 6px;
+            padding: 2px 7px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            cursor: pointer;
+            line-height: 1.4;
+        }
+        .row-action-btn:hover {
+            background: var(--surface-subtle);
+            border-color: var(--tuxedo-black);
+        }
+        .row-action-btn.is-danger {
+            color: var(--danger);
+            border-color: var(--danger-border);
+        }
+        .row-action-btn.is-danger:hover {
+            background: var(--danger-bg);
+        }
+        .payment-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1200;
+        }
+        .payment-modal-backdrop.is-open {
+            display: flex;
+        }
+        .payment-modal {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 460px;
+            padding: 22px 24px;
+        }
+        .payment-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .payment-modal-title {
+            font-family: var(--font-heading);
+            font-size: 1.15rem;
+            font-weight: 700;
+            margin: 0 0 3px;
+            color: var(--tuxedo-black);
+        }
+        .payment-modal-sub {
+            font-size: 0.83rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+        .payment-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .payment-form-full {
+            grid-column: 1 / -1;
+        }
+        .payment-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+        @media (max-width: 520px) {
+            .payment-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body data-active-tab="billing" data-full-bleed="true">
@@ -206,7 +303,10 @@
     <main class="page-shell-narrow statement-shell">
         <div class="header-controls no-print">
             <a href="billing.html" class="btn btn-outline btn-sm">← Back to Billing</a>
-            <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn btn-secondary btn-sm" id="addManualPayBtn" onclick="openStatementPaymentModal()">+ Record BACS / Cash</button>
+                <button type="button" class="btn btn-primary btn-sm" onclick="window.print()">🖨️ Print / Save PDF</button>
+            </div>
         </div>
 
         <article class="statement-card">
@@ -244,10 +344,54 @@
         </article>
     </main>
 
+    <!-- Add / Edit Manual Payment Modal -->
+    <div id="stmtPaymentModal" class="payment-modal-backdrop no-print" role="dialog" aria-modal="true" aria-labelledby="stmtPaymentTitle" onclick="if (event.target === this) closeStatementPaymentModal()">
+        <div class="payment-modal">
+            <div class="payment-modal-header">
+                <div>
+                    <h2 class="payment-modal-title" id="stmtPaymentTitle">Record BACS / Cash Payment</h2>
+                    <p class="payment-modal-sub" id="stmtPaymentSub">Updates this statement and live balance immediately.</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-xs" onclick="closeStatementPaymentModal()" aria-label="Close">✕</button>
+            </div>
+            <form id="stmtPaymentForm" onsubmit="handleSaveStatementPayment(event)">
+                <input type="hidden" id="stmtPayId" value="">
+                <div class="payment-form-grid">
+                    <div>
+                        <label class="form-label" for="stmtPayAmount">Amount Received (£)</label>
+                        <input type="number" id="stmtPayAmount" step="0.01" min="0.01" placeholder="45.00" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="stmtPayDate">Date Received</label>
+                        <input type="date" id="stmtPayDate" required>
+                    </div>
+                    <div class="payment-form-full">
+                        <label class="form-label" for="stmtPayMethod">Payment Method</label>
+                        <select id="stmtPayMethod" required>
+                            <option value="bacs">BACS Bank Transfer</option>
+                            <option value="cash">Cash</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="payment-form-full">
+                        <label class="form-label" for="stmtPayNote">Reference / Note (optional)</label>
+                        <input type="text" id="stmtPayNote" maxlength="160" placeholder="e.g. Bank ref SMITH-NOV or Paid in lesson">
+                    </div>
+                </div>
+                <div class="payment-modal-actions">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeStatementPaymentModal()">Cancel</button>
+                    <button type="submit" id="stmtPaySubmitBtn" class="btn btn-primary btn-sm">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         const urlParams = new URLSearchParams(window.location.search);
         const CUSTOMER_ID = urlParams.get('customerId');
         const VALID_PAYMENT_STATUSES = ['pending_submission', 'submitted', 'confirmed', 'paid_out'];
+        let loadedPaymentsById = {};
+        let currentCustomerName = '';
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, (m) => ({
@@ -259,10 +403,184 @@
             }[m]));
         }
 
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
+        function todayIsoDate() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        }
+
+        function generateManualPaymentId() {
+            if (window.crypto?.randomUUID) {
+                return 'MAN_' + window.crypto.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase();
+            }
+            return 'MAN_' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
+        }
+
+        function formatPaymentLabel(p) {
+            const method = String(p.payment_method || 'gocardless').toLowerCase();
+            const isPending = p.status === 'pending_submission' || p.status === 'submitted';
+            let label;
+            if (method === 'bacs') {
+                label = 'Payment Received (BACS)';
+            } else if (method === 'cash') {
+                label = 'Payment Received (Cash)';
+            } else if (method === 'other') {
+                label = 'Payment Received (Other)';
+            } else {
+                label = isPending ? 'Direct Debit (Pending)' : 'Direct Debit';
+            }
+            if (parseFloat(p.amount_refunded || 0) > 0) {
+                label += ' (Net of Refund)';
+            }
+            return label;
+        }
+
+        function openStatementPaymentModal(paymentId = '') {
+            if (!CUSTOMER_ID) return;
+            const form = document.getElementById('stmtPaymentForm');
+            form.reset();
+
+            const existing = paymentId ? loadedPaymentsById[paymentId] : null;
+            if (existing) {
+                document.getElementById('stmtPaymentTitle').textContent = 'Edit Manual Payment';
+                document.getElementById('stmtPaymentSub').textContent = `Editing payment for ${currentCustomerName || 'this family'}.`;
+                document.getElementById('stmtPayId').value = existing.id;
+                document.getElementById('stmtPayAmount').value = parseFloat(existing.amount || 0).toFixed(2);
+                document.getElementById('stmtPayDate').value = String(existing.charge_date || existing.created_at || todayIsoDate()).slice(0, 10);
+                document.getElementById('stmtPayMethod').value = existing.payment_method || 'bacs';
+                document.getElementById('stmtPayNote').value = existing.description || '';
+                document.getElementById('stmtPaySubmitBtn').textContent = 'Update Payment';
+            } else {
+                document.getElementById('stmtPaymentTitle').textContent = 'Record BACS / Cash Payment';
+                document.getElementById('stmtPaymentSub').textContent = `For ${currentCustomerName || 'this family'} — updates balance immediately.`;
+                document.getElementById('stmtPayId').value = '';
+                document.getElementById('stmtPayDate').value = todayIsoDate();
+                document.getElementById('stmtPayMethod').value = 'bacs';
+                document.getElementById('stmtPaySubmitBtn').textContent = 'Save Payment';
+            }
+
+            document.getElementById('stmtPaymentModal').classList.add('is-open');
+            setTimeout(() => document.getElementById('stmtPayAmount')?.focus(), 30);
+        }
+
+        function closeStatementPaymentModal() {
+            document.getElementById('stmtPaymentModal').classList.remove('is-open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeStatementPaymentModal();
+            }
+        });
+
+        async function handleSaveStatementPayment(e) {
+            e.preventDefault();
+            if (!CUSTOMER_ID) return;
+
+            const paymentId = document.getElementById('stmtPayId').value.trim();
+            const amount = parseFloat(document.getElementById('stmtPayAmount').value);
+            const chargeDate = document.getElementById('stmtPayDate').value;
+            const method = document.getElementById('stmtPayMethod').value;
+            const note = document.getElementById('stmtPayNote').value.trim();
+
+            if (!Number.isFinite(amount) || amount <= 0) {
+                notify('Please enter a valid payment amount greater than £0.00.', 'error');
+                return;
+            }
+            if (!chargeDate) {
+                notify('Please choose the date received.', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('stmtPaySubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = paymentId ? 'Updating...' : 'Saving...';
+
+            try {
+                if (paymentId) {
+                    const { error } = await window.supabaseClient
+                        .from('payments')
+                        .update({
+                            payment_method: method,
+                            amount: Number(amount.toFixed(2)),
+                            charge_date: chargeDate,
+                            description: note || null
+                        })
+                        .eq('id', paymentId);
+                    if (error) throw error;
+                    notify('Manual payment updated.', 'success');
+                } else {
+                    const { error } = await window.supabaseClient
+                        .from('payments')
+                        .insert([{
+                            id: generateManualPaymentId(),
+                            customer_id: CUSTOMER_ID,
+                            customer: CUSTOMER_ID,
+                            mandate: null,
+                            payment_method: method,
+                            amount: Number(amount.toFixed(2)),
+                            amount_refunded: 0,
+                            currency: 'GBP',
+                            status: 'confirmed',
+                            charge_date: chargeDate,
+                            description: note || null
+                        }]);
+                    if (error) throw error;
+                    notify(`Recorded £${amount.toFixed(2)} ${method.toUpperCase()} payment.`, 'success');
+                }
+
+                closeStatementPaymentModal();
+                await loadStatement();
+            } catch (err) {
+                console.error('Statement payment save error:', err);
+                notify('Could not save payment: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = paymentId ? 'Update Payment' : 'Save Payment';
+            }
+        }
+
+        async function handleDeleteManualPayment(paymentId) {
+            const p = loadedPaymentsById[paymentId];
+            if (!p || p.payment_method === 'gocardless') return;
+
+            const amt = parseFloat(p.amount || 0).toFixed(2);
+            const ok = await window.StudioUI.confirmDialog({
+                title: `Delete £${amt} manual payment?`,
+                message: 'This will remove the manual payment from the statement and recalculate the family balance immediately. GoCardless Direct Debits are unaffected.',
+                confirmText: 'Delete Payment',
+                cancelText: 'Cancel',
+                danger: true
+            });
+            if (!ok) return;
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('payments')
+                    .delete()
+                    .eq('id', paymentId);
+                if (error) throw error;
+                notify('Manual payment deleted.', 'success');
+                await loadStatement();
+            } catch (err) {
+                console.error('Delete manual payment error:', err);
+                notify('Could not delete payment: ' + err.message, 'error');
+            }
+        }
+
         async function loadStatement() {
             if (!CUSTOMER_ID) {
                 document.getElementById('customerInfo').innerHTML = '<p style="color:var(--danger);margin:0;">Error: No customer selected.</p>';
                 document.getElementById('transactionBody').innerHTML = '';
+                document.getElementById('addManualPayBtn').style.display = 'none';
                 return;
             }
 
@@ -279,8 +597,8 @@
                         .eq('pupils.customer', CUSTOMER_ID),
                     window.supabaseClient
                         .from('payments')
-                        .select('created_at, charge_date, amount, amount_refunded, status, mandates!inner(customer)')
-                        .eq('mandates.customer', CUSTOMER_ID)
+                        .select('id, created_at, charge_date, amount, amount_refunded, status, payment_method, description')
+                        .eq('customer_id', CUSTOMER_ID)
                         .in('status', VALID_PAYMENT_STATUSES)
                 ]);
 
@@ -291,6 +609,9 @@
                 const customer = custRes.data;
                 const lessons = lesRes.data || [];
                 const payments = payRes.data || [];
+
+                loadedPaymentsById = {};
+                payments.forEach(p => { loadedPaymentsById[p.id] = p; });
 
                 const transactions = [];
                 let runningBalance = parseFloat(customer.starting_balance || 0);
@@ -330,16 +651,23 @@
                 });
 
                 payments.forEach(p => {
-                    const payDate = new Date(p.charge_date || p.created_at);
+                    const payDate = new Date(p.charge_date ? `${String(p.charge_date).slice(0, 10)}T12:00:00` : p.created_at);
                     const netPayment = parseFloat(p.amount || 0) - parseFloat(p.amount_refunded || 0);
-                    const isPending = p.status === 'pending_submission' || p.status === 'submitted';
-                    let desc = isPending ? 'Payment (Pending)' : 'Payment Received';
-                    if (parseFloat(p.amount_refunded || 0) > 0) {
-                        desc += ' (Net of Refund)';
-                    }
+                    const isManual = String(p.payment_method || 'gocardless').toLowerCase() !== 'gocardless';
+                    const labelHtml = escapeHtml(formatPaymentLabel(p));
+                    const noteHtml = (isManual && p.description)
+                        ? `<span class="payment-note-sub">${escapeHtml(p.description)}</span>`
+                        : '';
+                    const actionsHtml = isManual
+                        ? `<span class="row-actions-inline no-print">
+                                <button type="button" class="row-action-btn" onclick="openStatementPaymentModal('${escapeHtml(p.id)}')">Edit</button>
+                                <button type="button" class="row-action-btn is-danger" onclick="handleDeleteManualPayment('${escapeHtml(p.id)}')">Delete</button>
+                           </span>`
+                        : '';
+
                     transactions.push({
                         date: payDate,
-                        descHtml: escapeHtml(desc),
+                        descHtml: `${labelHtml}${actionsHtml}${noteHtml}`,
                         charge: 0,
                         payment: netPayment
                     });
@@ -348,6 +676,7 @@
                 transactions.sort((a, b) => a.date - b.date);
 
                 const fullName = [customer.given_name, customer.family_name].filter(Boolean).join(' ') || 'Customer';
+                currentCustomerName = fullName;
                 document.title = `Statement — ${fullName}`;
                 const todayFormatted = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
                 document.getElementById('customerInfo').innerHTML = `
