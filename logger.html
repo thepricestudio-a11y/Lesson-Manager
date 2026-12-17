@@ -1725,6 +1725,11 @@
                 }
             }
 
+            const previousFeedback = String(editingLesson.feedback || '').trim();
+            const updatedFeedback = isPresent ? String(payload.feedback || '').trim() : '';
+            const feedbackChanged = isPresent && updatedFeedback.length > 0 && updatedFeedback !== previousFeedback;
+            const selectedPupilId = editingLesson.pupil_id;
+
             saveBtn.disabled = true;
             saveBtn.textContent = 'Saving...';
 
@@ -1765,6 +1770,42 @@
                 const feeStr = (updated.lesson_fee !== null && updated.lesson_fee !== undefined)
                     ? ` (Fee: £${parseFloat(updated.lesson_fee).toFixed(2)})`
                     : '';
+
+                // If feedback notes were edited, ask whether the teacher wants to resend the updated email
+                const pupil = pupils.find(p => Number(p.pupil_id) === Number(selectedPupilId));
+                const pupilEmail = String(pupil?.email || '').trim();
+
+                if (feedbackChanged && pupilEmail) {
+                    const shouldResend = await window.StudioUI.confirmDialog({
+                        title: 'Resend updated feedback?',
+                        message: `You've updated the lesson feedback for ${pupil.pupil_name}. Would you like to email the updated notes to ${pupilEmail}?`,
+                        confirmText: 'Send Updated Email',
+                        cancelText: 'Save Only'
+                    });
+
+                    if (shouldResend) {
+                        try {
+                            const teacherIdentity = await getTeacherEmailIdentity();
+                            const lessonAttachments = getLessonAttachments(updated);
+                            const formattedAttachmentsText = formatEmailAttachmentsBlock(lessonAttachments);
+                            await emailjs.send(EMAILJS_SERVICE_ID, EMAILJS_TEMPLATE_ID, {
+                                to_email: pupilEmail,
+                                to_name: pupil.pupil_name,
+                                feedback: updatedFeedback,
+                                file_link: formattedAttachmentsText,
+                                reply_to: teacherIdentity.replyTo,
+                                from_name: teacherIdentity.studioName
+                            });
+                            notify(`Lesson updated${feeStr} and updated feedback emailed to ${pupilEmail}.`, 'success');
+                            return;
+                        } catch (emailErr) {
+                            console.error('EmailJS error resending edited feedback:', emailErr);
+                            notify(`Lesson updated${feeStr}, but resending the email failed: ${emailErr?.text || emailErr?.message || 'Unknown error'}.`, 'warn');
+                            return;
+                        }
+                    }
+                }
+
                 notify(`Lesson updated${feeStr}.`, 'success');
             } catch (err) {
                 console.error('Error updating lesson:', err);
