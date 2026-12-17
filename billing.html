@@ -21,11 +21,16 @@
         }
         .billing-summary-grid {
             display: grid;
-            grid-template-columns: repeat(3, minmax(0, 1fr));
+            grid-template-columns: repeat(4, minmax(0, 1fr));
             gap: 12px;
             margin-bottom: 18px;
         }
-        @media (max-width: 640px) {
+        @media (max-width: 760px) {
+            .billing-summary-grid {
+                grid-template-columns: repeat(2, minmax(0, 1fr));
+            }
+        }
+        @media (max-width: 440px) {
             .billing-summary-grid {
                 grid-template-columns: 1fr;
             }
@@ -35,11 +40,14 @@
             border: 1px solid var(--border);
             border-radius: var(--radius-lg);
             box-shadow: var(--shadow-card);
-            padding: 14px 16px;
+            padding: 13px 15px;
             border-top: 3px solid var(--tuxedo-black);
         }
+        .summary-stat.stat-owed { border-top-color: var(--danger); }
+        .summary-stat.stat-credit { border-top-color: var(--wood); }
+        .summary-stat.stat-net { border-top-color: var(--nature-green); }
         .summary-stat-label {
-            font-size: 0.76rem;
+            font-size: 0.72rem;
             font-weight: 800;
             text-transform: uppercase;
             letter-spacing: 0.04em;
@@ -48,11 +56,19 @@
         }
         .summary-stat-value {
             font-family: var(--font-heading);
-            font-size: 1.35rem;
+            font-size: 1.28rem;
             font-weight: 700;
             color: var(--tuxedo-black);
+            line-height: 1.2;
+        }
+        .summary-stat-sub {
+            font-size: 0.76rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            font-weight: 600;
         }
         .summary-stat-value.is-owed { color: var(--danger); }
+        .summary-stat-value.is-credit { color: var(--wood); }
         .summary-stat-value.is-ok { color: var(--nature-green); }
 
         .gc-alert-card {
@@ -179,17 +195,25 @@
         <div id="loading" class="card">Loading customer accounts...</div>
 
         <div id="billingSummary" class="billing-summary-grid" style="display: none;">
-            <div class="summary-stat">
-                <div class="summary-stat-label">Total Outstanding</div>
+            <div class="summary-stat stat-owed">
+                <div class="summary-stat-label">Owed to You</div>
                 <div class="summary-stat-value" id="statTotalOwed">£0.00</div>
+                <div class="summary-stat-sub" id="statOwingSub">0 accounts owing</div>
             </div>
-            <div class="summary-stat">
-                <div class="summary-stat-label">Accounts Owing</div>
-                <div class="summary-stat-value" id="statAccountsOwing">0</div>
+            <div class="summary-stat stat-credit">
+                <div class="summary-stat-label">In Credit (You Owe)</div>
+                <div class="summary-stat-value" id="statTotalCredit">£0.00</div>
+                <div class="summary-stat-sub" id="statCreditSub">0 accounts in credit</div>
+            </div>
+            <div class="summary-stat stat-net">
+                <div class="summary-stat-label">Overall Balance</div>
+                <div class="summary-stat-value" id="statNetBalance">£0.00</div>
+                <div class="summary-stat-sub" id="statNetSub">All balanced</div>
             </div>
             <div class="summary-stat">
                 <div class="summary-stat-label">Active Accounts</div>
                 <div class="summary-stat-value" id="statActiveAccounts">0</div>
+                <div class="summary-stat-sub" id="statSettledSub">0 settled</div>
             </div>
         </div>
 
@@ -211,6 +235,7 @@
                 <div class="segmented-control" role="tablist" aria-label="Filter Accounts">
                     <button type="button" class="segmented-btn active" data-filter="all" onclick="setBillingFilter('all')">All</button>
                     <button type="button" class="segmented-btn" data-filter="owed" onclick="setBillingFilter('owed')">Owed</button>
+                    <button type="button" class="segmented-btn" data-filter="credit" onclick="setBillingFilter('credit')">In Credit</button>
                     <button type="button" class="segmented-btn" data-filter="nogc" onclick="setBillingFilter('nogc')">Missing GC</button>
                 </div>
             </div>
@@ -249,6 +274,7 @@
             const filtered = allActiveBalances.filter(c => {
                 const bal = parseFloat(c.current_balance_owed || 0);
                 if (currentFilter === 'owed' && bal <= 0) return false;
+                if (currentFilter === 'credit' && bal >= 0) return false;
                 if (currentFilter === 'nogc' && gcMap[c.customer_id]) return false;
                 if (query && !(c.customer_name || '').toLowerCase().includes(query)) return false;
                 return true;
@@ -329,21 +355,56 @@
 
                 // Summary KPIs
                 let totalOwed = 0;
+                let totalCredit = 0;
                 let accountsOwing = 0;
+                let accountsInCredit = 0;
+                let accountsSettled = 0;
                 allActiveBalances.forEach(b => {
                     const val = parseFloat(b.current_balance_owed || 0);
-                    if (val > 0) {
+                    if (val > 0.005) {
                         totalOwed += val;
                         accountsOwing += 1;
+                    } else if (val < -0.005) {
+                        totalCredit += Math.abs(val);
+                        accountsInCredit += 1;
+                    } else {
+                        accountsSettled += 1;
                     }
                 });
+
+                const netBalance = totalOwed - totalCredit;
 
                 const owedEl = document.getElementById('statTotalOwed');
                 owedEl.textContent = `£${totalOwed.toFixed(2)}`;
                 owedEl.classList.toggle('is-owed', totalOwed > 0);
                 owedEl.classList.toggle('is-ok', totalOwed === 0);
-                document.getElementById('statAccountsOwing').textContent = String(accountsOwing);
+                document.getElementById('statOwingSub').textContent =
+                    `${accountsOwing} ${accountsOwing === 1 ? 'account' : 'accounts'} owing`;
+
+                const creditEl = document.getElementById('statTotalCredit');
+                creditEl.textContent = `£${totalCredit.toFixed(2)}`;
+                creditEl.classList.toggle('is-credit', totalCredit > 0);
+                document.getElementById('statCreditSub').textContent =
+                    `${accountsInCredit} ${accountsInCredit === 1 ? 'account' : 'accounts'} in credit`;
+
+                const netEl = document.getElementById('statNetBalance');
+                const netSub = document.getElementById('statNetSub');
+                if (netBalance > 0.005) {
+                    netEl.textContent = `£${netBalance.toFixed(2)}`;
+                    netEl.className = 'summary-stat-value is-owed';
+                    netSub.textContent = 'Net owed to you';
+                } else if (netBalance < -0.005) {
+                    netEl.textContent = `£${Math.abs(netBalance).toFixed(2)}`;
+                    netEl.className = 'summary-stat-value is-credit';
+                    netSub.textContent = 'Net held in client credit';
+                } else {
+                    netEl.textContent = '£0.00';
+                    netEl.className = 'summary-stat-value is-ok';
+                    netSub.textContent = 'All balanced';
+                }
+
                 document.getElementById('statActiveAccounts').textContent = String(allActiveBalances.length);
+                document.getElementById('statSettledSub').textContent = `${accountsSettled} settled`;
                 document.getElementById('billingSummary').style.display = 'grid';
 
                 // Missing GoCardless Alert

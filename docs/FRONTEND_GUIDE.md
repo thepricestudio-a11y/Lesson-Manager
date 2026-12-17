@@ -102,7 +102,7 @@ The core daily operational workspace for teachers (`data-active-tab="teach" data
 - **Behaviour:**
   - Queries `customer_balances`, `customers`, and active `pupils` (`is_active = true`) in parallel.
   - Filters to active accounts (at least one active pupil or a non-zero `current_balance_owed`).
-  - Displays a 3-card KPI summary strip (`Total Outstanding`, `Accounts Owing`, `Active Accounts`), a Missing GoCardless Profiles alert (with direct `Edit Family ↗` links to `families.html?customerId=<uuid>`), instant search, and filter tabs (`All`, `Owed`, `Missing GC`).
+  - Displays a 4-card KPI summary strip (**Owed to You** with count of owing accounts, **In Credit (You Owe)** with count of accounts in credit, **Overall Balance** showing the net position, and **Active Accounts** with settled count), a Missing GoCardless Profiles alert (with direct `Edit Family ↗` links to `families.html?customerId=<uuid>`), instant search, and filter tabs (`All`, `Owed`, `In Credit`, `Missing GC`).
   - Lists active accounts ordered from highest amount owed to highest credit, with quick links to **Family** (`families.html?customerId=<uuid>`) and **View Statement** (`statement.html?customerId=<uuid>`).
 
 ### 2.5 `statement.html` — Branded Customer Statement of Account
