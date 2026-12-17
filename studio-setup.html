@@ -157,6 +157,61 @@
             font-style: italic;
             margin: 4px 0;
         }
+        .gc-status-box {
+            background: var(--surface-subtle);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .gc-status-box.is-connected {
+            border-left: 4px solid var(--nature-green);
+        }
+        .gc-status-box.is-error {
+            border-left: 4px solid var(--danger);
+            background: var(--danger-bg);
+            border-color: var(--danger-border);
+        }
+        .gc-meta-line {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            margin-top: 4px;
+            line-height: 1.45;
+        }
+        .gc-oauth-box {
+            background: #ffffff;
+            border: 1.5px solid var(--border-strong);
+            border-radius: 10px;
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        .gc-steps {
+            font-size: 0.83rem;
+            color: var(--text-muted);
+            margin: 0 0 12px;
+            padding-left: 18px;
+            line-height: 1.55;
+        }
+        .gc-token-details {
+            margin-top: 8px;
+        }
+        .gc-token-details > summary {
+            cursor: pointer;
+            font-size: 0.84rem;
+            font-weight: 700;
+            color: var(--text-dark);
+            padding: 6px 0;
+        }
     </style>
 </head>
 <body data-active-tab="studio" data-full-bleed="true">
@@ -240,6 +295,22 @@
                 </label>
                 <button type="submit" id="addRuleBtn" class="btn btn-primary btn-sm" style="min-height: 42px;">+ Add Rule</button>
             </form>
+        </section>
+
+        <!-- 4. GOCARDLESS DIRECT DEBIT -->
+        <section class="card setup-card" id="gocardlessSection">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">4. GoCardless Direct Debit</h2>
+                    <p class="card-subtitle">Optional. Connect your own GoCardless account to sync Direct Debit payments automatically each night and collect PAYG lessons. If you prefer BACS or Cash only, leave this disconnected and record payments directly in Billing.</p>
+                </div>
+            </div>
+
+            <div id="gcStatusContainer">
+                <p class="empty-hint">Checking GoCardless connection...</p>
+            </div>
+
+            <div id="gcConnectContainer" style="display: none;"></div>
         </section>
     </main>
 
@@ -684,9 +755,285 @@
             }
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
+        /* =====================================================================
+           4. GoCardless Direct Debit Integration
+           ===================================================================== */
+
+        let gcStatus = null;
+
+        function formatDateTime(isoStr) {
+            if (!isoStr) return 'Not yet synced';
+            const d = new Date(isoStr);
+            if (isNaN(d)) return isoStr;
+            return d.toLocaleString('en-GB', {
+                day: 'numeric',
+                month: 'short',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        function getOAuthRedirectUri() {
+            return `${window.location.origin}${window.location.pathname}`;
+        }
+
+        async function invokeGcEdge(payload) {
+            const { data, error } = await window.supabaseClient.functions.invoke('manage-gocardless-connection', {
+                body: payload
+            });
+            if (error) {
+                let msg = error.message || 'GoCardless request failed.';
+                try {
+                    if (error.context?.json) {
+                        const errJson = await error.context.json();
+                        if (errJson?.error) msg = errJson.error;
+                    }
+                } catch (_) {
+                    // ignore
+                }
+                throw new Error(msg);
+            }
+            if (data?.error) {
+                throw new Error(data.error);
+            }
+            return data;
+        }
+
+        function renderGoCardlessSection() {
+            const statusEl = document.getElementById('gcStatusContainer');
+            const connectEl = document.getElementById('gcConnectContainer');
+            if (!gcStatus) return;
+
+            const envLabel = gcStatus.environment === 'sandbox' ? 'Sandbox' : 'Live';
+            const hasSyncErr = gcStatus.last_sync_status === 'error' && Boolean(gcStatus.last_sync_error);
+
+            if (gcStatus.has_saved_integration) {
+                const orgLine = gcStatus.organisation_name
+                    ? `<strong>${escapeHtml(gcStatus.organisation_name)}</strong>`
+                    : 'Connected GoCardless Account';
+                const modeLabel = gcStatus.connection_mode === 'oauth' ? 'Connected via GoCardless' : `API Token (${escapeHtml(gcStatus.token_hint || 'saved')})`;
+                const syncLine = gcStatus.last_sync_at
+                    ? `Last nightly sync: ${escapeHtml(formatDateTime(gcStatus.last_sync_at))} (${escapeHtml(gcStatus.last_sync_status || 'ok')})`
+                    : 'Scheduled for the next nightly sync.';
+
+                statusEl.innerHTML = `
+                    <div class="gc-status-box ${hasSyncErr ? 'is-error' : 'is-connected'}">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="pill ${hasSyncErr ? 'pill-danger' : 'pill-ok'}">${hasSyncErr ? 'Sync Error' : `Connected · ${escapeHtml(envLabel)}`}</span>
+                                ${orgLine}
+                            </div>
+                            <div class="gc-meta-line">${modeLabel} · ${syncLine}</div>
+                            ${hasSyncErr ? `<div class="gc-meta-line" style="color:var(--danger);font-weight:700;">Error: ${escapeHtml(gcStatus.last_sync_error)}</div>` : ''}
+                        </div>
+                        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                            <button type="button" class="btn btn-outline btn-xs" onclick="toggleGcReconnectForm()">Reconnect / Update</button>
+                            <button type="button" class="btn btn-outline btn-xs" style="color:var(--danger);border-color:var(--danger-border);" onclick="handleDisconnectGoCardless()">Disconnect</button>
+                        </div>
+                    </div>
+                `;
+                connectEl.style.display = 'none';
+            } else if (gcStatus.legacy_fallback) {
+                statusEl.innerHTML = `
+                    <div class="gc-status-box is-connected">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="pill pill-ok">Connected · Studio Sync Active</span>
+                                <strong>Existing GoCardless Sync</strong>
+                            </div>
+                            <div class="gc-meta-line">Your nightly Direct Debit sync is already running automatically via the studio secret — no action is required. You can optionally switch to a self-managed connection below anytime.</div>
+                        </div>
+                        <div>
+                            <button type="button" class="btn btn-outline btn-xs" onclick="toggleGcReconnectForm()">Connect Directly (Optional)</button>
+                        </div>
+                    </div>
+                `;
+                connectEl.style.display = 'none';
+            } else {
+                statusEl.innerHTML = `
+                    <div class="gc-status-box">
+                        <div>
+                            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                                <span class="pill pill-muted">BACS / Cash Only</span>
+                                <strong>GoCardless not connected</strong>
+                            </div>
+                            <div class="gc-meta-line">GoCardless-only prompts are hidden in Billing and Teach. Record BACS or Cash payments anytime from Billing, or connect your GoCardless account below to enable automatic Direct Debit sync.</div>
+                        </div>
+                    </div>
+                `;
+                connectEl.style.display = 'block';
+            }
+
+            const oauthBlock = gcStatus.oauth_available
+                ? `
+                    <div class="gc-oauth-box">
+                        <div>
+                            <strong>One-Click Setup with GoCardless</strong>
+                            <div class="gc-meta-line">Sign up for a new GoCardless account or log in to your existing one — you'll be returned right here automatically.</div>
+                        </div>
+                        <button type="button" id="gcOAuthStartBtn" class="btn btn-primary btn-sm" onclick="handleStartGoCardlessOAuth()">Connect with GoCardless ↗</button>
+                    </div>
+                `
+                : '';
+
+            const tokenFormHtml = `
+                <ol class="gc-steps">
+                    <li>Log in to your <a href="https://manage.gocardless.com/" target="_blank" rel="noopener noreferrer">GoCardless Dashboard</a> (or create an account if you don't have one yet).</li>
+                    <li>Go to <strong>Developers → Create → Access Token</strong>, name it <em>Studio Hub</em>, and choose <strong>Read-write access</strong>.</li>
+                    <li>Copy the token and paste it below. We'll verify it directly with GoCardless before saving (stored server-side only).</li>
+                </ol>
+                <form class="inline-add-bar" onsubmit="handleConnectGoCardlessToken(event)" style="border-top:none;padding-top:0;">
+                    <div class="inline-add-field" style="flex:2 1 240px;">
+                        <label class="form-label" for="gcAccessTokenInput">GoCardless Access Token</label>
+                        <input type="password" id="gcAccessTokenInput" autocomplete="off" placeholder="live_..." required>
+                    </div>
+                    <div class="inline-add-field" style="max-width:150px;">
+                        <label class="form-label" for="gcEnvSelect">Environment</label>
+                        <select id="gcEnvSelect">
+                            <option value="live" selected>Live</option>
+                            <option value="sandbox">Sandbox (Test)</option>
+                        </select>
+                    </div>
+                    <button type="submit" id="gcTokenSubmitBtn" class="btn btn-primary btn-sm" style="min-height:42px;">Connect &amp; Test</button>
+                </form>
+            `;
+
+            connectEl.innerHTML = gcStatus.oauth_available
+                ? `${oauthBlock}<details class="gc-token-details"><summary>Or connect manually with a GoCardless API token</summary><div style="padding-top:10px;">${tokenFormHtml}</div></details>`
+                : tokenFormHtml;
+        }
+
+        function toggleGcReconnectForm() {
+            const connectEl = document.getElementById('gcConnectContainer');
+            connectEl.style.display = connectEl.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function loadGoCardlessStatus() {
+            try {
+                gcStatus = await invokeGcEdge({ action: 'status' });
+                renderGoCardlessSection();
+            } catch (err) {
+                console.error('GoCardless status error:', err);
+                document.getElementById('gcStatusContainer').innerHTML =
+                    `<p class="empty-hint" style="color:var(--danger);">Could not check GoCardless status: ${escapeHtml(err.message)}</p>`;
+            }
+        }
+
+        async function handleStartGoCardlessOAuth() {
+            const btn = document.getElementById('gcOAuthStartBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = 'Redirecting to GoCardless...';
+            }
+            try {
+                const res = await invokeGcEdge({
+                    action: 'oauth_start',
+                    redirect_uri: getOAuthRedirectUri()
+                });
+                if (!res?.authorize_url) throw new Error('No authorization URL returned.');
+                window.location.href = res.authorize_url;
+            } catch (err) {
+                notify(err.message, 'error');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = 'Connect with GoCardless ↗';
+                }
+            }
+        }
+
+        async function handleOAuthReturnIfPresent() {
+            const params = new URLSearchParams(window.location.search);
+            const code = params.get('code');
+            const state = params.get('state');
+            const oauthError = params.get('error');
+
+            if (!code && !oauthError) return false;
+
+            // Clean query string immediately so refresh doesn't replay a used code
+            window.history.replaceState({}, document.title, window.location.pathname);
+
+            if (oauthError) {
+                const desc = params.get('error_description') || 'GoCardless connection was cancelled.';
+                notify(desc, 'warn');
+                return false;
+            }
+
+            if (code && state) {
+                document.getElementById('gcStatusContainer').innerHTML =
+                    '<p class="empty-hint">Finishing your GoCardless connection...</p>';
+                try {
+                    gcStatus = await invokeGcEdge({
+                        action: 'oauth_complete',
+                        code,
+                        state,
+                        redirect_uri: getOAuthRedirectUri()
+                    });
+                    renderGoCardlessSection();
+                    notify('GoCardless connected! Your payments will sync automatically each night.', 'success');
+                    return true;
+                } catch (err) {
+                    notify('Could not complete GoCardless connection: ' + err.message, 'error');
+                }
+            }
+            return false;
+        }
+
+        async function handleConnectGoCardlessToken(e) {
+            e.preventDefault();
+            const tokenInput = document.getElementById('gcAccessTokenInput');
+            const envSelect = document.getElementById('gcEnvSelect');
+            const btn = document.getElementById('gcTokenSubmitBtn');
+            const token = (tokenInput?.value || '').trim();
+            const env = envSelect?.value || 'live';
+
+            if (!token) return;
+
+            btn.disabled = true;
+            btn.textContent = 'Testing...';
+            try {
+                gcStatus = await invokeGcEdge({
+                    action: 'connect_token',
+                    access_token: token,
+                    environment: env
+                });
+                tokenInput.value = '';
+                renderGoCardlessSection();
+                notify('GoCardless verified and connected!', 'success');
+            } catch (err) {
+                notify(err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Connect & Test';
+            }
+        }
+
+        async function handleDisconnectGoCardless() {
+            const ok = await window.StudioUI.confirmDialog({
+                title: 'Disconnect GoCardless?',
+                message: 'Nightly Direct Debit sync and PAYG auto-charging will stop for your account. All existing synced payment records stay intact, and you can reconnect anytime.',
+                confirmText: 'Disconnect',
+                cancelText: 'Keep Connected',
+                danger: true
+            });
+            if (!ok) return;
+
+            try {
+                gcStatus = await invokeGcEdge({ action: 'disconnect' });
+                renderGoCardlessSection();
+                notify('GoCardless disconnected.', 'success');
+            } catch (err) {
+                notify('Could not disconnect GoCardless: ' + err.message, 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', async () => {
             document.getElementById('newRateEffectiveFrom').value = todayIsoDate();
             loadSetupData();
+            const handledOAuth = await handleOAuthReturnIfPresent();
+            if (!handledOAuth) {
+                loadGoCardlessStatus();
+            }
         });
     </script>
 </body>

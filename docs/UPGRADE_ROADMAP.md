@@ -283,22 +283,21 @@ Keeps `thepricestudio@gmail.com` as the dedicated studio tool account (15 GB fre
 
 ---
 
-### ⬜ Stage 8 — BACS / Cash Payments & Per-Teacher GoCardless *(Next Up)*
+### ✅ Stage 8 — BACS / Cash Payments & Per-Teacher GoCardless *(Completed)*
 *Old: Phase 7*
 
 Lets every teacher track balances accurately whether they collect via GoCardless, manual BACS/Cash, or both.
 
-- [ ] **8.1 Manual BACS & Cash payment entry:**
-  - Extend `public.payments`:
-    - Add `payment_method` (`'gocardless'`, `'bacs'`, `'cash'`, `'other'`), default `'gocardless'`.
-    - Add a `customer_id uuid` FK → `public.customers(id)` (backfilled from `mandates.customer` for existing GoCardless rows) so manual payments link to a customer while `mandate` stays nullable.
-  - Update the `public.customer_balances` view and `statement.html` to include all valid payments linked via `customer_id` (or `mandates.customer`), showing the method on statements (e.g. `Payment Received (BACS)`, `Payment Received (Cash)`, `Direct Debit`).
-  - Add a **"Record BACS / Cash Payment"** form (with edit/void for manual entries) on `billing.html` and `statement.html`.
-- [ ] **8.2 Per-teacher GoCardless:**
-  - A server-only `public.teacher_integrations` table (or Supabase Vault mapping, not readable by the browser) storing each teacher's GoCardless access token, environment (`live` / `sandbox`), and last sync status/time.
-  - An authenticated Edge Function (`manage-gocardless-connection`) and a card in **⚙️ Studio** to connect, test or disconnect a teacher's own GoCardless account, with onboarding guidance.
-  - Change `customers_gocardless_id_key` from global `UNIQUE (gocardless_id)` to `UNIQUE (teacher_id, gocardless_id)`.
-  - Upgrade `sync_payments.py` to loop over **all active teachers with a connected GoCardless integration**, isolating errors per teacher so one revoked token never stops another teacher's nightly sync or PAYG sweep.
+- [x] **8.1 Manual BACS & Cash payment entry:**
+  - Extended `public.payments` with `payment_method` (`'gocardless'`, `'bacs'`, `'cash'`, `'other'`, default `'gocardless'`) and `customer_id uuid` (composite FK `(teacher_id, customer_id)` → `customers(teacher_id, id)`, backfilled from `mandates.customer` for all existing GoCardless rows) plus manual-only write RLS policies so browser clients can never modify GoCardless rows.
+  - Updated `public.customer_balances` (`LEFT JOIN mandates` + `COALESCE(p.customer_id, m.customer)`) and `statement.html` so both GoCardless Direct Debits and manual BACS/Cash/Other payments update live balances immediately and display clear method labels (`Direct Debit`, `Payment Received (BACS)`, `Payment Received (Cash)`, `Payment Received (Other)`).
+  - Added **+ Record BACS / Cash Payment** modals on `billing.html` and `statement.html`, plus inline Edit/Delete for manual entries on `statement.html` (hidden on print).
+- [x] **8.2 Per-teacher GoCardless:**
+  - Created server-only `public.teacher_integrations` table (RLS enabled, grants revoked from `anon`/`authenticated`) storing each teacher's GoCardless access token, environment (`live`/`sandbox`), connection mode (`token`/`oauth`), organisation name, and last sync status/timestamp.
+  - Deployed authenticated Edge Function `manage-gocardless-connection` supporting live token validation, full one-click GoCardless Partner OAuth (`oauth_start` / `oauth_complete`), status (including automatic legacy studio-secret detection for Joanna), and disconnect, wired into **⚙️ Studio → Studio Setup**.
+  - Replaced global `customers_gocardless_id_key` with per-teacher `UNIQUE (teacher_id, gocardless_id)`.
+  - Upgraded `sync_payments.py` to loop over **all active teachers with a connected GoCardless integration** (with automatic fallback to `GOCARDLESS_TOKEN` for Joanna), isolating errors per teacher and populating `customer_id` and `payment_method = 'gocardless'`.
+  - Hid GoCardless-only prompts ("Missing GoCardless Profiles", "No GC Profile" badges, "Missing GC" filter on Billing, and "Flag as PAYG" on Teach) for teachers who have not connected GoCardless.
 
 ---
 

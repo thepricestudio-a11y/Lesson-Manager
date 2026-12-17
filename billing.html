@@ -187,6 +187,68 @@
             padding: 32px 16px;
             font-style: italic;
         }
+        .payment-modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(15, 23, 42, 0.55);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1200;
+        }
+        .payment-modal-backdrop.is-open {
+            display: flex;
+        }
+        .payment-modal {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
+            width: 100%;
+            max-width: 480px;
+            padding: 22px 24px;
+        }
+        .payment-modal-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+            margin-bottom: 16px;
+        }
+        .payment-modal-title {
+            font-family: var(--font-heading);
+            font-size: 1.18rem;
+            font-weight: 700;
+            margin: 0 0 3px;
+            color: var(--tuxedo-black);
+        }
+        .payment-modal-sub {
+            font-size: 0.84rem;
+            color: var(--text-muted);
+            margin: 0;
+        }
+        .payment-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .payment-form-full {
+            grid-column: 1 / -1;
+        }
+        .payment-modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--border);
+        }
+        @media (max-width: 520px) {
+            .payment-form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
     </style>
 </head>
 <body data-active-tab="billing" data-full-bleed="true">
@@ -225,6 +287,7 @@
                     <h1 class="card-title">Customer Balances</h1>
                     <p class="card-subtitle">Ordered from highest balance owed to highest credit</p>
                 </div>
+                <button type="button" class="btn btn-primary btn-sm" onclick="openRecordPaymentModal()">+ Record BACS / Cash Payment</button>
             </div>
 
             <div class="billing-toolbar">
@@ -236,7 +299,7 @@
                     <button type="button" class="segmented-btn active" data-filter="all" onclick="setBillingFilter('all')">All</button>
                     <button type="button" class="segmented-btn" data-filter="owed" onclick="setBillingFilter('owed')">Owed</button>
                     <button type="button" class="segmented-btn" data-filter="credit" onclick="setBillingFilter('credit')">In Credit</button>
-                    <button type="button" class="segmented-btn" data-filter="nogc" onclick="setBillingFilter('nogc')">Missing GC</button>
+                    <button type="button" class="segmented-btn" id="filterNoGcBtn" data-filter="nogc" onclick="setBillingFilter('nogc')" style="display: none;">Missing GC</button>
                 </div>
             </div>
 
@@ -244,10 +307,57 @@
         </section>
     </main>
 
+    <!-- Record Manual Payment Modal -->
+    <div id="manualPaymentModal" class="payment-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="manualPaymentTitle" onclick="if (event.target === this) closeRecordPaymentModal()">
+        <div class="payment-modal">
+            <div class="payment-modal-header">
+                <div>
+                    <h2 class="payment-modal-title" id="manualPaymentTitle">Record BACS / Cash Payment</h2>
+                    <p class="payment-modal-sub">Updates the family's live balance and statement immediately.</p>
+                </div>
+                <button type="button" class="btn btn-outline btn-xs" onclick="closeRecordPaymentModal()" aria-label="Close">✕</button>
+            </div>
+            <form id="manualPaymentForm" onsubmit="handleSaveManualPayment(event)">
+                <div class="payment-form-grid">
+                    <div class="payment-form-full">
+                        <label class="form-label" for="manualPayCustomer">Family Account</label>
+                        <select id="manualPayCustomer" required></select>
+                    </div>
+                    <div>
+                        <label class="form-label" for="manualPayAmount">Amount Received (£)</label>
+                        <input type="number" id="manualPayAmount" step="0.01" min="0.01" placeholder="45.00" required>
+                    </div>
+                    <div>
+                        <label class="form-label" for="manualPayDate">Date Received</label>
+                        <input type="date" id="manualPayDate" required>
+                    </div>
+                    <div class="payment-form-full">
+                        <label class="form-label" for="manualPayMethod">Payment Method</label>
+                        <select id="manualPayMethod" required>
+                            <option value="bacs">BACS Bank Transfer</option>
+                            <option value="cash">Cash</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="payment-form-full">
+                        <label class="form-label" for="manualPayNote">Reference / Note (optional)</label>
+                        <input type="text" id="manualPayNote" maxlength="160" placeholder="e.g. Bank ref SMITH-NOV or Paid in lesson">
+                    </div>
+                </div>
+                <div class="payment-modal-actions">
+                    <button type="button" class="btn btn-outline btn-sm" onclick="closeRecordPaymentModal()">Cancel</button>
+                    <button type="submit" id="manualPaySubmitBtn" class="btn btn-primary btn-sm">Save Payment</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         let allActiveBalances = [];
+        let allCustomersList = [];
         let gcMap = {};
         let currentFilter = 'all';
+        let isGoCardlessConnected = false;
 
         function escapeHtml(str) {
             return String(str ?? '').replace(/[&<>"']/g, (m) => ({
@@ -259,12 +369,130 @@
             }[m]));
         }
 
+        function todayIsoDate() {
+            const now = new Date();
+            const pad = n => String(n).padStart(2, '0');
+            return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        }
+
+        function generateManualPaymentId() {
+            if (window.crypto?.randomUUID) {
+                return 'MAN_' + window.crypto.randomUUID().replace(/-/g, '').slice(0, 16).toUpperCase();
+            }
+            return 'MAN_' + Date.now().toString(36).toUpperCase() + Math.random().toString(36).slice(2, 8).toUpperCase();
+        }
+
+        function notify(msg, type = 'info') {
+            if (window.StudioUI?.showToast) {
+                window.StudioUI.showToast(msg, type);
+            } else {
+                console.log(`[${type}] ${msg}`);
+            }
+        }
+
         function setBillingFilter(filter) {
             currentFilter = filter;
             document.querySelectorAll('.segmented-btn[data-filter]').forEach(btn => {
                 btn.classList.toggle('active', btn.dataset.filter === filter);
             });
             renderAccountList();
+        }
+
+        function populateManualPaymentCustomers() {
+            const sel = document.getElementById('manualPayCustomer');
+            const sorted = [...allCustomersList].sort((a, b) => {
+                const nameA = `${a.given_name || ''} ${a.family_name || ''}`.trim().toLowerCase();
+                const nameB = `${b.given_name || ''} ${b.family_name || ''}`.trim().toLowerCase();
+                return nameA.localeCompare(nameB);
+            });
+            sel.innerHTML = sorted.length > 0
+                ? '<option value="">-- Select family --</option>' + sorted.map(c => {
+                    const name = [c.given_name, c.family_name].filter(Boolean).join(' ') || c.email || 'Unnamed Family';
+                    return `<option value="${escapeHtml(c.id)}">${escapeHtml(name)}</option>`;
+                }).join('')
+                : '<option value="">-- No family accounts yet --</option>';
+        }
+
+        function openRecordPaymentModal(preselectedCustomerId = '') {
+            populateManualPaymentCustomers();
+            const form = document.getElementById('manualPaymentForm');
+            form.reset();
+            document.getElementById('manualPayDate').value = todayIsoDate();
+            document.getElementById('manualPayMethod').value = 'bacs';
+            if (preselectedCustomerId) {
+                document.getElementById('manualPayCustomer').value = preselectedCustomerId;
+            }
+            document.getElementById('manualPaymentModal').classList.add('is-open');
+            setTimeout(() => {
+                const focusTarget = preselectedCustomerId ? document.getElementById('manualPayAmount') : document.getElementById('manualPayCustomer');
+                focusTarget?.focus();
+            }, 30);
+        }
+
+        function closeRecordPaymentModal() {
+            document.getElementById('manualPaymentModal').classList.remove('is-open');
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeRecordPaymentModal();
+            }
+        });
+
+        async function handleSaveManualPayment(e) {
+            e.preventDefault();
+            const customerId = document.getElementById('manualPayCustomer').value;
+            const amount = parseFloat(document.getElementById('manualPayAmount').value);
+            const chargeDate = document.getElementById('manualPayDate').value;
+            const method = document.getElementById('manualPayMethod').value;
+            const note = document.getElementById('manualPayNote').value.trim();
+
+            if (!customerId) {
+                notify('Please select a family account.', 'error');
+                return;
+            }
+            if (!Number.isFinite(amount) || amount <= 0) {
+                notify('Please enter a valid payment amount greater than £0.00.', 'error');
+                return;
+            }
+            if (!chargeDate) {
+                notify('Please choose the date received.', 'error');
+                return;
+            }
+
+            const submitBtn = document.getElementById('manualPaySubmitBtn');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Saving...';
+
+            try {
+                const { error } = await window.supabaseClient
+                    .from('payments')
+                    .insert([{
+                        id: generateManualPaymentId(),
+                        customer_id: customerId,
+                        customer: customerId,
+                        mandate: null,
+                        payment_method: method,
+                        amount: Number(amount.toFixed(2)),
+                        amount_refunded: 0,
+                        currency: 'GBP',
+                        status: 'confirmed',
+                        charge_date: chargeDate,
+                        description: note || null
+                    }]);
+
+                if (error) throw error;
+
+                closeRecordPaymentModal();
+                notify(`Recorded £${amount.toFixed(2)} ${method.toUpperCase()} payment.`, 'success');
+                await loadBalances();
+            } catch (err) {
+                console.error('Manual payment save error:', err);
+                notify('Could not record payment: ' + err.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Save Payment';
+            }
         }
 
         function renderAccountList() {
@@ -275,7 +503,7 @@
                 const bal = parseFloat(c.current_balance_owed || 0);
                 if (currentFilter === 'owed' && bal <= 0) return false;
                 if (currentFilter === 'credit' && bal >= 0) return false;
-                if (currentFilter === 'nogc' && gcMap[c.customer_id]) return false;
+                if (currentFilter === 'nogc' && (!isGoCardlessConnected || gcMap[c.customer_id])) return false;
                 if (query && !(c.customer_name || '').toLowerCase().includes(query)) return false;
                 return true;
             });
@@ -308,13 +536,14 @@
                 const statementUrl = `statement.html?customerId=${encodeURIComponent(customer.customer_id)}`;
                 const familyUrl = `families.html?customerId=${encodeURIComponent(customer.customer_id)}`;
                 const hasGc = Boolean(gcMap[customer.customer_id]);
+                const showNoGcBadge = isGoCardlessConnected && !hasGc;
 
                 return `
                     <div class="customer-card${cardTone}">
                         <div class="customer-info">
                             <div class="customer-name-row">
                                 <span class="customer-name">${escapeHtml(customer.customer_name)}</span>
-                                ${!hasGc ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>' : ''}
+                                ${showNoGcBadge ? '<span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>' : ''}
                             </div>
                             <div class="details-text">Start: £${starting.toFixed(2)} · Incurred: £${incurred.toFixed(2)} · Paid: £${paid.toFixed(2)}</div>
                             <div class="customer-balance ${balanceClass}">${balanceLabel} <strong>${formattedBalance}</strong></div>
@@ -328,11 +557,25 @@
             }).join('');
         }
 
+        async function fetchGoCardlessConnected(customersFallback) {
+            try {
+                const { data, error } = await window.supabaseClient.functions.invoke('manage-gocardless-connection', {
+                    body: { action: 'status' }
+                });
+                if (!error && data && typeof data.connected === 'boolean') {
+                    return data.connected;
+                }
+            } catch (_) {
+                // fallback below
+            }
+            return customersFallback.some(c => Boolean(c.gocardless_id));
+        }
+
         async function loadBalances() {
             try {
                 const [balancesRes, customersRes, pupilsRes] = await Promise.all([
                     window.supabaseClient.from('customer_balances').select('*').order('current_balance_owed', { ascending: false }),
-                    window.supabaseClient.from('customers').select('id, gocardless_id, email'),
+                    window.supabaseClient.from('customers').select('id, given_name, family_name, gocardless_id, email'),
                     window.supabaseClient.from('pupils').select('customer').eq('is_active', true)
                 ]);
 
@@ -341,9 +584,23 @@
 
                 const balances = balancesRes.data || [];
                 const customers = customersRes.data || [];
+                allCustomersList = customers;
                 const customersWithPupils = new Set((pupilsRes.data || []).map(p => p.customer));
                 gcMap = {};
                 customers.forEach(c => { gcMap[c.id] = c.gocardless_id; });
+
+                isGoCardlessConnected = await fetchGoCardlessConnected(customers);
+
+                const noGcFilterBtn = document.getElementById('filterNoGcBtn');
+                if (noGcFilterBtn) {
+                    noGcFilterBtn.style.display = isGoCardlessConnected ? '' : 'none';
+                    if (!isGoCardlessConnected && currentFilter === 'nogc') {
+                        currentFilter = 'all';
+                        document.querySelectorAll('.segmented-btn[data-filter]').forEach(btn => {
+                            btn.classList.toggle('active', btn.dataset.filter === 'all');
+                        });
+                    }
+                }
 
                 document.getElementById('loading').style.display = 'none';
 
@@ -407,33 +664,39 @@
                 document.getElementById('statSettledSub').textContent = `${accountsSettled} settled`;
                 document.getElementById('billingSummary').style.display = 'grid';
 
-                // Missing GoCardless Alert
-                const noGcCustomers = allActiveBalances.filter(b => !gcMap[b.customer_id]);
+                // Missing GoCardless Alert (only shown for teachers using GoCardless)
                 const alertContainer = document.getElementById('noGcAlertContainer');
-                if (noGcCustomers.length > 0) {
-                    const itemsHtml = noGcCustomers.map(nc => {
-                        const bal = parseFloat(nc.current_balance_owed || 0);
-                        return `
-                            <div class="gc-alert-item">
-                                <div>
-                                    <strong>${escapeHtml(nc.customer_name)}</strong>
-                                    <div style="font-size:0.79rem;color:var(--text-muted);">Balance: £${bal.toFixed(2)}</div>
+                if (isGoCardlessConnected) {
+                    const noGcCustomers = allActiveBalances.filter(b => !gcMap[b.customer_id]);
+                    if (noGcCustomers.length > 0) {
+                        const itemsHtml = noGcCustomers.map(nc => {
+                            const bal = parseFloat(nc.current_balance_owed || 0);
+                            return `
+                                <div class="gc-alert-item">
+                                    <div>
+                                        <strong>${escapeHtml(nc.customer_name)}</strong>
+                                        <div style="font-size:0.79rem;color:var(--text-muted);">Balance: £${bal.toFixed(2)}</div>
+                                    </div>
+                                    <div style="display:flex;align-items:center;gap:8px;">
+                                        <span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>
+                                        <a href="families.html?customerId=${encodeURIComponent(nc.customer_id)}" class="btn btn-outline btn-xs">Edit Family ↗</a>
+                                    </div>
                                 </div>
-                                <div style="display:flex;align-items:center;gap:8px;">
-                                    <span class="pill pill-warn" style="padding:2px 8px;font-size:0.72rem;">No GC Profile</span>
-                                    <a href="families.html?customerId=${encodeURIComponent(nc.customer_id)}" class="btn btn-outline btn-xs">Edit Family ↗</a>
-                                </div>
+                            `;
+                        }).join('');
+
+                        alertContainer.innerHTML = `
+                            <div class="gc-alert-card">
+                                <div class="gc-alert-title">⚠️ Missing GoCardless Profiles (${noGcCustomers.length})</div>
+                                <p class="gc-alert-desc">These active accounts have no GoCardless ID linked yet. Make sure they register with the same email address, or link their CU... ID in Families.</p>
+                                <div class="gc-alert-list">${itemsHtml}</div>
                             </div>
                         `;
-                    }).join('');
-
-                    alertContainer.innerHTML = `
-                        <div class="gc-alert-card">
-                            <div class="gc-alert-title">⚠️ Missing GoCardless Profiles (${noGcCustomers.length})</div>
-                            <p class="gc-alert-desc">These active accounts have no GoCardless ID linked yet. Make sure they register with the same email address, or link their CU... ID in Families.</p>
-                            <div class="gc-alert-list">${itemsHtml}</div>
-                        </div>
-                    `;
+                    } else {
+                        alertContainer.innerHTML = '';
+                    }
+                } else {
+                    alertContainer.innerHTML = '';
                 }
 
                 document.getElementById('accountsCard').style.display = 'block';
@@ -441,9 +704,7 @@
             } catch (error) {
                 console.error('Error loading balances:', error);
                 document.getElementById('loading').textContent = 'Error loading billing data. Please refresh.';
-                if (window.StudioUI?.showToast) {
-                    window.StudioUI.showToast('Could not load billing data: ' + error.message, 'error');
-                }
+                notify('Could not load billing data: ' + error.message, 'error');
             }
         }
 
